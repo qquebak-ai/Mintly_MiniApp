@@ -17195,57 +17195,52 @@ function СтраницаРынков({ открыт, onClose = () => {}, showTo
 
 function ДвериГлавной({ onGoCreate = () => {}, onGoTab = () => {} }) {
   const уведомления = useУведомленияПодключены();
-  /* Расклад прежний — три широких входа и две плитки, — но без плашек и
-     свечений за текстом: цвет несёт только значок. Плитки отделены от
-     широких строк тонкой линией, иначе всё сливалось в одну ленту. */
-  const широкий = (ключ, i, { заголовок, кнопка, Значок, цвет, onClick, скоро = false }) => (
-    <button
-      key={ключ}
-      onClick={скоро ? undefined : () => { haptic("light"); onClick(); }}
-      className="fx-tap fx-card w-full flex items-center text-left"
-      style={{ gap: 14, padding: "10px 0", border: "none", background: "transparent", animationDelay: `${i * 60}ms` }}
-    >
-      <span className="flex items-center justify-center flex-shrink-0" style={{ width: 52, height: 52, borderRadius: 999, background: hexA(цвет, 0.16) }}>
-        <Значок size={23} color={цвет} />
-      </span>
-      <span style={{ flex: 1, minWidth: 0, fontFamily: displayFont, color: T.ice, fontSize: 18, fontWeight: 800, letterSpacing: "-0.01em" }}>{заголовок}</span>
-      <span style={{
-        flexShrink: 0, padding: "10px 18px", borderRadius: 999, fontFamily: displayFont, fontSize: 14, fontWeight: 800,
-        background: скоро ? "transparent" : T.ice, color: скоро ? T.faint : T.bg,
-        boxShadow: скоро ? `inset 0 0 0 1px ${T.lineHi}` : "none",
-      }}>{скоро ? "Скоро" : кнопка}</span>
+  const tap = fn => () => { haptic("light"); fn(); };
+  return <section className="mint-home" style={{fontFamily:displayFont}}>
+    <style>{`
+      .mint-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;color:#faf9ff;container-type:inline-size}
+      .mint-home button{position:relative;text-align:left;overflow:hidden;color:inherit;background:#19191f;border:1px solid #ffffff0f;border-radius:22px;cursor:pointer;font:inherit;transition:transform .16s}
+      .mint-home button:active{transform:scale(.975)}
+      .mint-home .launch{grid-column:1/-1;background:radial-gradient(ellipse at 87% 48%,#7543bc 0%,transparent 55%),linear-gradient(125deg,#211b34,#392462);padding:24px 21px;isolation:isolate}
+      .mint-home .launch:before{content:"";position:absolute;inset:0;background:radial-gradient(#fff6 1px,transparent 1.2px) 0 0/37px 43px;mask-image:linear-gradient(90deg,transparent 20%,black);z-index:-2}
+      .mint-home img{position:absolute;pointer-events:none}
+      .mint-home .launch img{width:93%;max-width:none;right:2%;top:6%;z-index:-1;transform:rotate(-8deg)}
+      .mint-home .launch strong{display:block;font-size:clamp(28px,9cqw,42px);letter-spacing:-.045em;line-height:1.04;margin:14px 0 23px;font-weight:800}
+      .mint-home .launch small{font-size:10px;letter-spacing:2px;color:#d0baff;font-weight:800}
+      .mint-home .launch b{display:inline-flex;align-items:center;gap:12px;padding:13px 18px;border-radius:30px;background:#a0ffcb;color:#0d211d;font-size:15px}
+      .mint-home .tile{padding:17px;display:flex;flex-direction:column;align-items:start;gap:6px;isolation:isolate;background:linear-gradient(130deg,#23222e,#17171d)}
+      .mint-home .tile strong{font-size:clamp(17px,5.5cqw,24px);letter-spacing:-.04em;margin-top:28px}
+      .mint-home .tile small{font-size:12px;color:#b8b7c5}
+      .mint-home .tile img{width:78px;top:-7px;right:-5px;mix-blend-mode:screen;z-index:-1}
+      .mint-home .tile.wallet{background:linear-gradient(145deg,#172e2b,#141c1e)}
+      .mint-home .wallet svg{position:absolute;right:8px;top:3px;transform:rotate(15deg);filter:drop-shadow(0 5px 13px #40ffc943)}
+      .mint-home .links{grid-column:1/-1;background:#18181f;border-radius:22px;padding:3px 16px}
+      .mint-home .links button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;background:none;border:0;border-radius:0;font-size:14px;font-weight:600}
+      .mint-home .links button+button{border-top:1px solid #ffffff0e}
+      .mint-home .links span{width:34px;height:34px;border-radius:12px;display:grid;place-items:center}
+      .mint-home .links em{margin-left:auto;font:normal 12px inherit;color:#aaa9b9;font-size:12px;font-style:normal;font-weight:500}
+      .mint-home .links button>svg{margin-left:auto;color:#898898}
+      .mint-home .links em+svg{margin-left:0}
+    `}</style>
+    <button className="launch" onClick={tap(onGoCreate)}>
+      <img alt="" src="/banner-rocket5.webp"/><small>MINTLY / 01</small>
+      <strong>Запусти<br/>свой токен</strong><b>Создать <ChevronRight size={17}/></b>
     </button>
-  );
-  const плитка = (ключ, i, { заголовок, Значок, цвет, onClick }) => (
-    <button
-      key={ключ}
-      onClick={() => { haptic("light"); onClick(); }}
-      className="fx-tap fx-card flex flex-col text-left"
-      style={{ flex: 1, minWidth: 0, gap: 16, padding: "6px 0", border: "none", background: "transparent", animationDelay: `${i * 60}ms` }}
-    >
-      <span className="flex items-center justify-center" style={{ width: 64, height: 64, borderRadius: 22, background: hexA(цвет, 0.16) }}>
-        <Значок size={30} color={цвет} />
-      </span>
-      <span className="flex items-center" style={{ gap: 4, fontFamily: displayFont, color: T.ice, fontSize: 22, fontWeight: 800, letterSpacing: "-0.01em" }}>
-        {заголовок}<ChevronRight size={20} color={T.muted} />
-      </span>
+    <button className="tile" onClick={tap(()=>onGoTab("mempad"))}>
+      <img alt="" src="/banner-candles-3d.webp"/><span>↗</span><strong>Мемпад</strong><small>Новые токены</small>
     </button>
-  );
-  return (
-    <section className="flex flex-col" style={{ gap: 8 }}>
-      {широкий("канал", 0, { заголовок: "Канал Mintly", кнопка: "Открыть", Значок: Send, цвет: "#2AABEE", onClick: () => открытьТелеграм(КАНАЛ_MINTLY), скоро: !КАНАЛ_MINTLY })}
-      {широкий("x", 1, { заголовок: "Mintly в X", кнопка: "Открыть", Значок: ЗнакX, цвет: "#FFFFFF", onClick: () => {
-        try { const tg = window.Telegram && window.Telegram.WebApp; if (tg && tg.openLink) tg.openLink(X_MINTLY); else window.open(X_MINTLY, "_blank"); } catch { /* ссылка не открылась */ }
-      } })}
-      {широкий("бот", 2, уведомления
-        ? { заголовок: "Уведомления", кнопка: "Настроить", Значок: Bell, цвет: "#F5C04E", onClick: () => открытьТелеграм(БОТ_MINTLY.replace("?start=app", "")) }
-        : { заголовок: "Уведомления", кнопка: "Подключить", Значок: Bell, цвет: "#F5C04E", onClick: подключитьУведомления })}
-      <div className="flex" style={{ gap: 16, marginTop: 14, paddingTop: 22, borderTop: `1px solid ${T.line}` }}>
-        {плитка("запуск", 3, { заголовок: "Запустить", Значок: Rocket, цвет: "#B79CFF", onClick: onGoCreate })}
-        {плитка("мемпад", 4, { заголовок: "Мемпад", Значок: ЗначокОбмен, цвет: T.up, onClick: () => onGoTab("mempad") })}
-      </div>
-    </section>
-  );
+    <button className="tile wallet" onClick={tap(()=>onGoTab("wallet"))}>
+      <Wallet size={56} color="#92faca" strokeWidth={1.5}/><span>↗</span><strong>Кошелёк</strong><small>Мои активы</small>
+    </button>
+    <div className="links">
+      <button onClick={tap(уведомления?()=>открытьТелеграм(БОТ_MINTLY.replace("?start=app","")):подключитьУведомления)}>
+        <span style={{background:"#392f22"}}><Bell color="#ffc76c" size={18}/></span>Уведомления<em>{уведомления?"Настроить":"Подключить"}</em><ChevronRight size={15}/>
+      </button>
+      {КАНАЛ_MINTLY && <button onClick={tap(()=>открытьТелеграм(КАНАЛ_MINTLY))}><span style={{background:"#192f43"}}><Send color="#58bdff" size={18}/></span>Канал Mintly<ChevronRight size={16}/></button>}
+      <button onClick={tap(()=>{const tg=window.Telegram?.WebApp;if(tg?.openLink)tg.openLink(X_MINTLY);else window.open(X_MINTLY,"_blank","noopener")})}><span style={{background:"#2c2c34"}}><ЗнакX size={17} color="#fff"/></span>Mintly в X<ChevronRight size={16}/></button>
+    </div>
+  </section>;
+
 }
 
 /* Бегущая строка токенов вверху сайта — над любым разделом. Токены те
