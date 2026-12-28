@@ -880,6 +880,19 @@ export default async function handler(req, res) {
     if (!пропустить(откуда)) return res.status(429).json({ error: "too_often" });
     const тело = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
 
+    // Отдельный выпуск SPL без кривой, только для публичной Devnet.
+    if (действие === "devnet-mint") {
+      if (RPC !== "https://api.devnet.solana.com") return res.status(403).json({error:"devnet_only"});
+      const {wallet,name,symbol}=тело;
+      if (!адресОк(wallet) || typeof name!=="string" || !/^[A-Za-z0-9][A-Za-z0-9 .-]{0,31}$/.test(name) ||
+          typeof symbol!=="string" || !/^[A-Z0-9]{1,10}$/.test(symbol)) return res.status(400).json({error:"invalid_input"});
+      await библиотеки();
+      const connection = new Connection(RPC,"confirmed");
+      if (await connection.getGenesisHash() !== "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG") return res.status(503).json({error:"wrong_cluster"});
+      const [rent,block]=await Promise.all([getMinimumBalanceForRentExemptMint(connection),connection.getLatestBlockhash()]);
+      res.setHeader("Cache-Control","no-store");
+      return res.status(200).json(await buildDevMint({wallet,name,symbol,rent,block}));
+    }
     if (действие === "launch") {
       const имя = String(тело.name || "").trim();
       const тикер = String(тело.ticker || "").trim().toUpperCase();
@@ -919,4 +932,23 @@ export default async function handler(req, res) {
     console.warn("[solana-launch]", err && err.message);
     return res.status(502).json({ error: "failed", detail: String((err && err.message) || err).slice(0, 200) });
   }
+}
+
+export async function buildDevMint({wallet,name,symbol,rent,block}) {
+  await библиотеки();
+  const {createMintToCheckedInstruction}=await import("@solana/spl-token");
+  const owner=new PublicKey(wallet);
+  const pair=Keypair.generate(), mint=pair.publicKey;
+  const ata=getAssociatedTokenAddressSync(mint,owner);
+  const tx=new Transaction({feePayer:owner,...block});
+  tx.add(
+    SystemProgram.createAccount({fromPubkey:owner,newAccountPubkey:mint,lamports:rent,space:MINT_SIZE,programId:TOKEN_PROGRAM_ID}),
+    createInitializeMint2Instruction(mint,6,owner,null),
+    инструкцияМетаданных({mint,payer:owner,name,symbol,uri:""}),
+    createAssociatedTokenAccountIdempotentInstruction(owner,ata,owner,mint),
+    createMintToCheckedInstruction(mint,ata,owner,1000000000000n,6),
+    createSetAuthorityInstruction(mint,owner,AuthorityType.MintTokens,null)
+  );
+  tx.partialSign(pair);
+  return {mint:mint.toBase58(),transaction:tx.serialize({requireAllSignatures:false}).toString("base64"),cluster:"devnet"};
 }

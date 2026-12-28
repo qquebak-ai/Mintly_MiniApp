@@ -17193,54 +17193,105 @@ function СтраницаРынков({ открыт, onClose = () => {}, showTo
   return вкладка ? тело : createPortal(тело, document.body);
 }
 
-function ДвериГлавной({ onGoCreate = () => {}, onGoTab = () => {} }) {
-  const уведомления = useУведомленияПодключены();
-  const tap = fn => () => { haptic("light"); fn(); };
-  return <section className="mint-home" style={{fontFamily:displayFont}}>
-    <style>{`
-      .mint-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;color:#faf9ff;container-type:inline-size}
-      .mint-home button{position:relative;text-align:left;overflow:hidden;color:inherit;background:#19191f;border:1px solid #ffffff0f;border-radius:22px;cursor:pointer;font:inherit;transition:transform .16s}
-      .mint-home button:active{transform:scale(.975)}
-      .mint-home .launch{grid-column:1/-1;background:radial-gradient(ellipse at 87% 48%,#7543bc 0%,transparent 55%),linear-gradient(125deg,#211b34,#392462);padding:24px 21px;isolation:isolate}
-      .mint-home .launch:before{content:"";position:absolute;inset:0;background:radial-gradient(#fff6 1px,transparent 1.2px) 0 0/37px 43px;mask-image:linear-gradient(90deg,transparent 20%,black);z-index:-2}
-      .mint-home img{position:absolute;pointer-events:none}
-      .mint-home .launch img{width:93%;max-width:none;right:2%;top:6%;z-index:-1;transform:rotate(-8deg)}
-      .mint-home .launch strong{display:block;font-size:clamp(28px,9cqw,42px);letter-spacing:-.045em;line-height:1.04;margin:14px 0 23px;font-weight:800}
-      .mint-home .launch small{font-size:10px;letter-spacing:2px;color:#d0baff;font-weight:800}
-      .mint-home .launch b{display:inline-flex;align-items:center;gap:12px;padding:13px 18px;border-radius:30px;background:#a0ffcb;color:#0d211d;font-size:15px}
-      .mint-home .tile{padding:17px;display:flex;flex-direction:column;align-items:start;gap:6px;isolation:isolate;background:linear-gradient(130deg,#23222e,#17171d)}
-      .mint-home .tile strong{font-size:clamp(17px,5.5cqw,24px);letter-spacing:-.04em;margin-top:28px}
-      .mint-home .tile small{font-size:12px;color:#b8b7c5}
-      .mint-home .tile img{width:78px;top:-7px;right:-5px;mix-blend-mode:screen;z-index:-1}
-      .mint-home .tile.wallet{background:linear-gradient(145deg,#172e2b,#141c1e)}
-      .mint-home .wallet svg{position:absolute;right:8px;top:3px;transform:rotate(15deg);filter:drop-shadow(0 5px 13px #40ffc943)}
-      .mint-home .links{grid-column:1/-1;background:#18181f;border-radius:22px;padding:3px 16px}
-      .mint-home .links button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 0;background:none;border:0;border-radius:0;font-size:14px;font-weight:600}
-      .mint-home .links button+button{border-top:1px solid #ffffff0e}
-      .mint-home .links span{width:34px;height:34px;border-radius:12px;display:grid;place-items:center}
-      .mint-home .links em{margin-left:auto;font:normal 12px inherit;color:#aaa9b9;font-size:12px;font-style:normal;font-weight:500}
-      .mint-home .links button>svg{margin-left:auto;color:#898898}
-      .mint-home .links em+svg{margin-left:0}
-    `}</style>
-    <button className="launch" onClick={tap(onGoCreate)}>
-      <img alt="" src="/banner-rocket5.webp"/><small>MINTLY / 01</small>
-      <strong>Запусти<br/>свой токен</strong><b>Создать <ChevronRight size={17}/></b>
-    </button>
-    <button className="tile" onClick={tap(()=>onGoTab("mempad"))}>
-      <img alt="" src="/banner-candles-3d.webp"/><span>↗</span><strong>Мемпад</strong><small>Новые токены</small>
-    </button>
-    <button className="tile wallet" onClick={tap(()=>onGoTab("wallet"))}>
-      <Wallet size={56} color="#92faca" strokeWidth={1.5}/><span>↗</span><strong>Кошелёк</strong><small>Мои активы</small>
-    </button>
-    <div className="links">
-      <button onClick={tap(уведомления?()=>открытьТелеграм(БОТ_MINTLY.replace("?start=app","")):подключитьУведомления)}>
-        <span style={{background:"#392f22"}}><Bell color="#ffc76c" size={18}/></span>Уведомления<em>{уведомления?"Настроить":"Подключить"}</em><ChevronRight size={15}/>
-      </button>
-      {КАНАЛ_MINTLY && <button onClick={tap(()=>открытьТелеграм(КАНАЛ_MINTLY))}><span style={{background:"#192f43"}}><Send color="#58bdff" size={18}/></span>Канал Mintly<ChevronRight size={16}/></button>}
-      <button onClick={tap(()=>{const tg=window.Telegram?.WebApp;if(tg?.openLink)tg.openLink(X_MINTLY);else window.open(X_MINTLY,"_blank","noopener")})}><span style={{background:"#2c2c34"}}><ЗнакX size={17} color="#fff"/></span>Mintly в X<ChevronRight size={16}/></button>
+const DEV_MINT = import.meta.env.VITE_SOLANA_CLUSTER === "devnet";
+function Studio({profile, tokens, onGoTab, onGoCreate, onOpenToken, onOpenMyProfile, children}) {
+  const subscribed=useУведомленияПодключены();
+  const recent=tokens.filter(x=>x && !x.демо && x.ticker).slice(0,4);
+  return <section className="studio">
+    <div className="studio-top">
+      <strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden><path fill="#d2ff43" d="M1 27V5h6l9 12L25 5h6v22h-7V16l-8 11-8-11v11Z"/></svg>mintly</strong>
+      {children}
+      <button onClick={onOpenMyProfile} aria-label="Профиль" className="studio-avatar">{profile?.avatarUrl?<img alt="" src={profile.avatarUrl}/>:<User size={20}/>}</button>
+    </div>
+    <div className="studio-poster">
+      <svg viewBox="0 0 360 228" preserveAspectRatio="xMaxYMid slice" aria-hidden>
+        <defs><linearGradient id="inkfold" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#0d1110"/><stop offset=".48" stopColor="#334139"/><stop offset=".52" stopColor="#101410"/><stop offset="1" stopColor="#070905"/></linearGradient></defs>
+        <g transform="translate(302 103) rotate(-32)">
+        {Array.from({length:17},(_,i)=><ellipse key={i} cx={i*3-24} cy={i*5-40} rx="66" ry="97" transform={"rotate("+(i*5-40)+")"} fill="url(#inkfold)" stroke="#d2ff43" strokeWidth="1.6"/>)}
+        <path d="M0 -43Q3 -3 39 0Q3 3 0 43Q-3 3 -39 0Q-3 -3 0 -43" fill="#d2ff43"/>
+        </g>
+      </svg>
+      <small>{DEV_MINT?"SOLANA  /  DEVNET":"MINTLY"}</small>
+      <h1>Выпусти<br/>токен</h1>
+      <button onClick={onGoCreate}>Начать <ArrowUpRight size={18}/></button>
+    </div>
+    <div className="studio-actions">
+      <button onClick={()=>onGoTab("wallet")}><Wallet size={19}/> Кошелёк</button>
+      <button onClick={()=>onGoTab("mempad")}><TrendingUp size={19}/> Мемпад</button>
+    </div>
+    <div className="studio-title">В мемпаде<button onClick={()=>onGoTab("mempad")}>Все <ChevronRight size={15}/></button></div>
+    {recent.length===0 && <p>Пока нет токенов для показа</p>}
+    {recent.map((x,i)=><button key={x.id||i} className="studio-row" onClick={()=>onOpenToken(x)}>
+      <span className="studio-badge" style={{background:["#deceff","#88e6ed","#ffb5a2","#ffe592"][i]}}>{String(x.ticker).slice(0,2).toUpperCase()}</span>
+      <span style={{minWidth:0,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>{x.name||x.ticker}<small>{x.ticker}</small></span>
+      <em>{String(x.chain||"").toUpperCase()}</em><ArrowUpRight size={16}/>
+    </button>)}
+    <div className="studio-tools">
+      <button onClick={()=>открытьТелеграм(КАНАЛ_MINTLY)}>Telegram</button>
+      <button onClick={()=>window.Telegram?.WebApp?.openLink?window.Telegram.WebApp.openLink(X_MINTLY):window.open(X_MINTLY,"_blank","noopener")}>X</button>
+      <button onClick={subscribed?()=>открытьТелеграм(БОТ_MINTLY.split("?")[0]):подключитьУведомления}>Уведомления</button>
     </div>
   </section>;
+}
 
+function DevStudio({walletOnly=false, onBack, onCreate}) {
+  const [session,setSession]=useState(null), [sol,setSol]=useState(null);
+  const [name,setName]=useState(""), [symbol,setSymbol]=useState("");
+  const [busy,setBusy]=useState(""), [error,setError]=useState(""), [result,setResult]=useState(null);
+  const [tick,refresh]=useState(0);
+  useEffect(()=>{let alive=true;import("./phantom").then(p=>{if(alive)setSession(p.сохранённаяСессия())}).catch(()=>setError("Не удалось загрузить Phantom"));return()=>{alive=false}},[]);
+  useEffect(()=>{
+    let live=true;
+    setSol(null);
+    if(session) fetch(апи("/api/solana?action=balances&wallet="+encodeURIComponent(session.wallet)),{cache:"no-store"})
+      .then(r=>r.json()).then(b=>{if(live)setSol(Number.isFinite(b.sol)?b.sol:"—")}).catch(()=>{if(live)setSol("—")});
+    return ()=>{live=false};
+  },[session,tick]);
+  async function connect(){
+    setBusy("Открой Phantom…");setError("");
+    try {const p=await import("./phantom");setSession(await p.подключить())}
+    catch {setError("Phantom не подключён. Включи Devnet в кошельке и повтори подключение.")}
+    finally{setBusy("")}
+  }
+  async function launch(){
+    if(!session||busy||result)return;
+    setBusy("Готовим выпуск…");setError("");
+    try{
+      const r=await fetch(апи("/api/solana-launch?action=devnet-mint"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name.trim(),symbol,wallet:session.wallet})});
+      const data=await r.json();
+      if(!r.ok||data.cluster!=="devnet"||!data.transaction)throw Error();
+      const p=await import("./phantom");
+      if(p.сохранённаяСессия()?.wallet!==session.wallet)throw Error();
+      setBusy("Подтверди выпуск в Phantom");
+      const transaction=await p.подписать(data.transaction,session);
+      setBusy("Отправляем в Devnet…");
+      const response=await fetch(апи("/api/solana?action=send"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({transaction})});
+      const out=await response.json();
+      if(!response.ok||!out.signature)throw Error();
+      setResult({signature:out.signature,mint:data.mint});
+      refresh(x=>x+1);
+    }catch{setError("Подтверждения нет. Проверь историю Phantom и баланс Devnet перед повтором.")}
+    finally{setBusy("")}
+  }
+  return <section className="studio devscreen">
+    <button onClick={onBack}><ChevronLeft size={18}/> Главная</button>
+    <small>SOLANA / DEVNET</small><h2>{walletOnly?"Кошелёк":"Выпуск токена"}</h2>
+    <p>Только тестовые SOL. Средства из основного кошелька здесь не используются.</p>
+    {session?<div className="dev-address">
+      <strong>{sol===null?"…":sol} SOL</strong>
+      <p>{session.wallet}</p>
+      <button disabled={!!busy} onClick={()=>refresh(x=>x+1)}>Обновить</button>
+      <button disabled={!!busy} onClick={async()=>{(await import("./phantom")).забыть();setSession(null);setResult(null)}}>Отключить</button>
+    </div>:<button className="dev-action" disabled={!!busy} onClick={connect}>Подключить Phantom <ArrowUpRight size={18}/></button>}
+    {walletOnly?<button className="dev-action" disabled={!!busy} onClick={onCreate}>Выпустить токен</button>:result?<><h3>Отправлено в Devnet</h3><p>{result.mint}</p><a target="_blank" rel="noopener noreferrer" href={"https://explorer.solana.com/tx/"+result.signature+"?cluster=devnet"}>Проверить подтверждение ↗</a></>:<>
+    <label>Название на латинице<input disabled={!!busy} placeholder="Orbit" maxLength={32} value={name} onChange={e=>setName(e.target.value)}/></label>
+    <label>Тикер<input disabled={!!busy} placeholder="ORBT" value={symbol} maxLength={10} onChange={e=>setSymbol(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""))}/></label>
+    <p>1 000 000 SPL-токенов поступят в Phantom. Дополнительный выпуск отключён. Без торговой кривой и листинга. Аренда счетов и комиссия сети оплачиваются тестовыми SOL.</p>
+    {session && <button className="dev-action" onClick={launch} disabled={!!busy||!/^[A-Za-z0-9][A-Za-z0-9 .-]{0,31}$/.test(name.trim())||!symbol||!Number.isFinite(sol)||sol<=0}>Перейти к подписи</button>}
+    {session && sol===0 && <p>Для выпуска пополни баланс через <a href="https://faucet.solana.com/" target="_blank" rel="noopener noreferrer">Solana Faucet</a>.</p>}
+    </>}
+    <p role="status">{busy||error}</p>
+  </section>
 }
 
 /* Бегущая строка токенов вверху сайта — над любым разделом. Токены те
@@ -17472,20 +17523,10 @@ function HomeView({
   onOpenMyProfile, профильГрузится = false, грузится = false, insetTop = 0, insetBottom = 0, onOpenMintie, окрасМ = "mint", onOpenX = null, сеть = "ton",
 }) {
   if (этоПК()) return <ПульсПК curveTokens={curveTokens} onOpenToken={onOpenToken} onGoCreate={onGoCreate} сеть={сеть} грузится={грузится} />;
-  // Главная сведена к баннерам и курсу — сводка, лента, токен дня,
-  // движение и топ убраны по просьбе. Заголовок и шапка (аватар, ник,
-  // колокольчик) — на прежнем месте, вверху экрана.
-  return (
-    <div className="flex flex-col" style={{ gap: 26, paddingTop: 8, paddingBottom: 40 }}>
-      <div className="flex items-center justify-between" style={{ gap: 12 }}>
-        <ШапкаГлавной profile={profile} accountCreated={accountCreated} onOpenMyProfile={onOpenMyProfile} грузится={профильГрузится || грузится} />
-        <НапоминаниеПочты accountCreated={accountCreated} userId={userId} insetTop={insetTop} insetBottom={insetBottom} onOpenX={onOpenX} />
-      </div>
-      <div className="fx-view flex flex-col" style={{ gap: 26 }}>
-        <ДвериГлавной onGoCreate={onGoCreate} onGoTab={onGoTab} />
-      </div>
-    </div>
-  );
+
+  return <Studio profile={profile} tokens={curveTokens} onGoTab={onGoTab} onOpenToken={onOpenToken} onGoCreate={onGoCreate} onOpenMyProfile={onOpenMyProfile}>
+    <НапоминаниеПочты accountCreated={accountCreated} userId={userId} insetTop={insetTop} insetBottom={insetBottom} onOpenX={onOpenX} />
+  </Studio>;
 }
 
 /* WalletView — кошелёк отдельным разделом. Раньше он лежал карточкой
@@ -27814,9 +27855,9 @@ function CreateView({ showToast, unlocked, accountCreated, connected, onOpenCrea
         }}
       >
         <MintlyFrame size={64} glow={`${T.violet}55`}><Lock size={26} color={T.violet} /></MintlyFrame>
-        <div style={{ fontFamily: displayFont, color: T.ice, fontSize: 18.5, fontWeight: 700, marginTop: 6 }}>{t("padClosedTitle")}</div>
+        <div style={{ fontFamily: displayFont, color: T.ice, fontSize: 18.5, fontWeight: 700, marginTop: 6 }}>{accountCreated ? "Запуск пока недоступен" : t("padClosedTitle")}</div>
         <p style={{ fontFamily: bodyFont, color: T.muted, fontSize: 14, lineHeight: 1.5, maxWidth: 280 }}>
-          {t("padClosedBody")}
+          {accountCreated ? "Проверь подключение кошелька и доступность сети." : t("padClosedBody")}
         </p>
         <div className="flex flex-col gap-2 w-full mt-2" style={{ maxWidth: 260 }}>
           {!accountCreated && (
@@ -30856,18 +30897,11 @@ function СбросПопытокВхода({ закрыт }) {
   return null;
 }
 
-function ЗагрузкаВхода({ проверено = false }) {
+function ЗагрузкаВхода({ проверено = false, onAuth }) {
   const пк = этоПК();
-  useEffect(() => {
-    let попытка = 0;
-    try { попытка = Number(sessionStorage.getItem("mintly:попытка-входа") || 0); } catch { /* приватный режим */ }
-    const ждать = Math.min(60000, 15000 * Math.pow(1.6, попытка));
-    const id = setTimeout(() => {
-      try { sessionStorage.setItem("mintly:попытка-входа", String(попытка + 1)); } catch { /* приватный режим */ }
-      window.location.reload();
-    }, ждать);
-    return () => clearTimeout(id);
-  }, []);
+  const [delayed,setDelayed]=useState(false);
+  useEffect(()=>{const timer=setTimeout(()=>setDelayed(true),12000);return()=>clearTimeout(timer)},[]);
+
   // На сайте страница под этим слоем уже стоит: проверка закончилась —
   // слою нечего закрывать.
   if (пк) return null;
@@ -30879,7 +30913,12 @@ function ЗагрузкаВхода({ проверено = false }) {
         background: ОНБ.фон, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 22,
       }}
     >
-      <ЗнакЗагрузки size={88} вид="раскрытие" />
+      {проверено || delayed ? <div style={{textAlign:"center",padding:24,color:T.ice}}>
+        <h2>Вход в Mintly</h2>
+        <p style={{margin:"12px 0 22px"}}>Не удалось автоматически открыть профиль.</p>
+        <button style={{padding:14,borderRadius:8,background:"#d2ff43",color:"#111"}} onClick={onAuth}>Войти или создать аккаунт</button>
+        <button style={{display:"block",margin:"16px auto",padding:12,color:T.ice}} onClick={()=>window.location.reload()}>Повторить вход</button>
+      </div> : <ЗнакЗагрузки size={88} вид="раскрытие" />}
     </div>
   );
 }
@@ -36021,6 +36060,7 @@ function mapTokenRow(row) {
      У кого аккаунт есть, тот знакомства не видит вовсе — за этим следит
      условие показа, а не память телефона. */
 
+  const [devWallet,setDevWallet]=useState(DEV_MINT);
   const [solЗапуск, setSolЗапуск] = useState(false);
   useEffect(() => {
     let жив = true;
@@ -36778,7 +36818,7 @@ function mapTokenRow(row) {
     goTab("wallet");
     return true;
   }
-  function openCreate() { if (нуженКошелёкНаСайте()) return; setView("create"); }
+  function openCreate() { if(!accountCreated){openCreateProfile();return;} if (нуженКошелёкНаСайте()) return; setView("create"); }
   /* Сайт: гость нажал раздел в шапке приветствия — открываем его сразу,
      окно регистрации встанет поверх и после себя оставит этот раздел. */
   useEffect(() => {
@@ -37522,12 +37562,47 @@ function mapTokenRow(row) {
         visibility: доступЗакрыт && !этоПК() ? "hidden" : "visible",
       }}
     >
-      <GlobalStyle />
+      <GlobalStyle /><style>{`.studio{--acid:#d2ff43;--ink:#111411;--paper:#f6f7ee;--quiet:#a3a89e;color:var(--paper);font:500 15px/1.35 system-ui,sans-serif;background:var(--ink);margin:0 -16px;padding:8px 18px 34px;min-height:75vh;container-type:inline-size}
+.studio button,.studio-top,.studio-title,.studio-actions,.studio-tools,.studio-top strong{display:flex;align-items:center;gap:8px}
+.studio button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;min-height:44px}
+.studio button:active{opacity:.68}
+.studio button:disabled{opacity:.5;cursor:default}
+.studio-top{margin:0 0 18px}
+.studio-top strong{margin-right:auto;letter-spacing:-1.9px;font-size:30px}
+.studio .studio-avatar{height:44px;width:44px;justify-content:center;overflow:hidden;border-radius:50%;background:#272c26}
+.studio-avatar img{width:100%;height:100%;object-fit:cover}
+.studio-poster{isolation:isolate;overflow:hidden;position:relative;background:var(--acid);color:var(--ink);border-radius:8px;padding:21px}
+.studio-poster>svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.studio small{display:block;font:700 11px/1.4 monospace;letter-spacing:1px}
+.studio h1{font:900 clamp(34px,12cqw,60px)/.95 system-ui;letter-spacing:-.065em;margin:19px 0 24px}
+.studio-poster button,.studio .dev-action{background:var(--ink);color:white;border-radius:5px;font-weight:700;justify-content:space-between;min-width:132px;padding:0 15px}
+.studio-actions{margin-top:12px;gap:1px;background:#3c4139;border:1px solid #3c4139;border-radius:7px;overflow:hidden}
+.studio-actions button{background:#1e221d;justify-content:center;flex:1;height:56px;font-weight:600}
+.studio-actions svg,.studio a,.studio-title button{color:var(--acid)}
+.studio-title{justify-content:space-between;margin:18px 0 2px;font-size:22px;font-weight:720;letter-spacing:-.7px}
+.studio-title button{font-size:14px;gap:0}
+.studio .studio-row{width:100%;border-top:1px solid #30342f;gap:12px;padding:12px 0;text-align:left;font-weight:650}
+.studio-row small,.studio-row em{color:var(--quiet);font:500 11px/1.6 monospace}
+.studio-row em{margin-left:auto}
+.studio-badge{display:grid;place-items:center;flex:none;color:#121412;border-radius:50%;width:40px;height:40px;font:bold 16px monospace}
+.studio-tools{justify-content:space-between;font-size:13px;color:var(--quiet);margin-top:12px}
+.devscreen{padding:10px 24px 36px}
+.devscreen>small{margin-top:24px;color:var(--acid)}
+.devscreen h2{font-size:32px;font-weight:800;letter-spacing:-1px;margin:6px 0}
+.devscreen p{font-size:14px;color:#c9cfc5;line-height:1.55;overflow-wrap:anywhere;margin:12px 0}
+.devscreen label{display:block;margin:16px 0}
+.devscreen input{display:block;width:100%;padding:14px;background:#252921;border:1px solid #464d40;border-radius:7px;color:white;font-size:17px;margin-top:8px}
+.studio .dev-action{width:100%;background:var(--acid);color:#111411;min-height:52px;margin:18px 0;justify-content:center}
+.dev-address{padding:14px;border:1px solid #3c4139;border-radius:8px}
+.dev-address strong{font-size:24px}
+.dev-address button{display:inline-flex;font-size:14px;margin-right:18px;color:var(--acid)}
+@container(max-width:315px){.studio-poster>svg{left:16%}.studio-poster{padding:16px}.studio-tools{font-size:12px}}
+`}</style>
       <КарточкаТокенаEVM токен={evmТокен} onClose={() => setEvmТокен(null)} userId={userId} showToast={showToast} />
       {/* Окна входа ещё нет (проверяем аккаунт или связь пропала), а
           приложение закрыто: вместо пустого экрана — колёсико. Потомок
           с visibility: visible остаётся видимым внутри скрытого корня. */}
-      {доступЗакрыт && !profileModalOpen && !чужойБот && <ЗагрузкаВхода проверено={authChecked} />}
+      {доступЗакрыт && !profileModalOpen && !чужойБот && <ЗагрузкаВхода проверено={authChecked} onAuth={openCreateProfile} />}
       <СбросПопытокВхода закрыт={доступЗакрыт} />
       {/* Запуск токена показывает ракету — и только её. Обводки
           «Динамического острова» и контура экрана, которые она
@@ -37803,14 +37878,20 @@ function mapTokenRow(row) {
           <KeepAlive show={view === "markets"}>
             <СтраницаРынков вкладка открыт={view === "markets"} showToast={showToast} />
           </KeepAlive>
-          <KeepAlive show={view === "wallet"}>
+          {DEV_MINT && !этоПК() && view==="wallet" && <>
+              <div style={{display:"flex",gap:10,padding:"12px 16px",background:"#111411"}}>
+              {["Phantom · Devnet","Mintly"].map((item,i)=><button key={i} style={{padding:12,background:devWallet===(i===0)?"#d2ff43":"#282d26",color:devWallet===(i===0)?"#111":"white",borderRadius:8}} onClick={()=>setDevWallet(i===0)}>{item}</button>)}
+              </div>
+              {devWallet && <div className="px-4"><DevStudio walletOnly onBack={()=>goTab("home")} onCreate={openCreate}/></div>}
+            </>}
+            <KeepAlive show={view === "wallet" && (этоПК() || !devWallet)}>
             {/* Ключ по хозяину: со сменой аккаунта раздел пересоздаётся
                 начисто. Без него в нём оставались адреса и остатки
                 прежнего — человек заводил новый аккаунт и видел на нём
                 чужой кошелёк, хотя в базе у него ничего нет. */}
             <WalletView
               key={userId || "гость"}
-              активен={view === "wallet"}
+              активен={view === "wallet" && (этоПК() || !devWallet)}
               onOpenToken={openToken}
               ник={accountCreated && profile ? profile.nickname : ""}
               скинКарты="none"
@@ -37861,7 +37942,7 @@ function mapTokenRow(row) {
           {view === "token" && <div className={уходСтраницы ? "fx-view-out" : undefined} style={undefined}><TokenDetail t={token} изменение24={изменениеОткрытого} onBack={backFromToken} showToast={showToast} onBuy={handleBuy} onSell={handleSell} onQuick={быстраяСделка} unlocked={accountCreated} connected={connected} themeKey={appSettings.theme} currentUserId={userId} onNeedAuth={openCreateProfile} onOpenProfile={openUserProfile} tonPriceUsd={tonPriceUsd} walletAddress={walletAddress} onManage={свойТокен ? () => setManageToken_(свойТокен) : null} /></div>}
           {view === "create" && (
             <div className={уходСтраницы ? "fx-view-out" : undefined}>
-            <CreateView
+            {DEV_MINT && !этоПК() && !solЗапуск && accountCreated && !черновикЗапуска ? <DevStudio onBack={()=>goTab("home")} onCreate={openCreate}/> : <CreateView
               черновик={черновикЗапуска}
               onЧерновикПринят={() => setЧерновикЗапуска(null)}
               showToast={showToast}
@@ -37874,7 +37955,7 @@ function mapTokenRow(row) {
               onOpenCreateProfile={openCreateProfile}
               onLaunch={handleLaunchRequest}
               solДоступен={solЗапуск}
-            />
+            />}
             </div>
           )}
           </div>
@@ -38039,7 +38120,7 @@ function mapTokenRow(row) {
             const к = скрыт ? (ЦМ - центр(i)) * 0.6 : 0;
             return (
               <button
-                key={id}
+                key={id} aria-label={label} aria-current={active?"page":undefined}
                 // Отклик отдаём сразу, до перерисовки: тяжёлый экран
                 // строится десятую долю секунды, и без него кажется, что
                 // нажатие не прошло — человек жмёт второй раз.
