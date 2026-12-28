@@ -60,61 +60,17 @@ function загрузитьЗапуск() {
  * язык рынка, и подменять его нечем.
  */
 const DARK_THEME = {
-  /* Палитра снята с ширмы онбординга: тёмный графит вместо чистого
-     чёрного, тёплый светлый вместо холодного белого, приглушённый текст
-     той же тёплой краской. Цветного акцента нет — роль акцента играет
-     светлая заливка (главные кнопки, выбранное), а цвет остаётся только
-     у смысла: рост, падение, предупреждение. */
-  // Палитра промо-ролика: чистый чёрный фон, графитовые поверхности
-  // и тонкие линии — строки лежат лентой прямо на чёрном.
-  bg: "#000000",
-  // Плашки — нейтральный графит без синевы: на чистом чёрном фоне
-  // синеватый серый выглядел чужим, словно от другой темы.
-  surface: "#0D0D0F",
-  surfaceHi: "#151517",
-  line: "#202023",
-  lineHi: "#2C2C30",
-  ice: "#F2F0EB",
-  paper: "#E4E1DA",
-  muted: "#97958F",
-  faint: "#63625F",
-  electric: "#F2F0EB",
-  turquoise: "#F2F0EB",
-  violet: "#F2F0EB",
-  rose: "#97958F",
-  up: "#2EE87A",
-  down: "#FF5A63",
-  warning: "#E5A83C",
-  mintGlass: "#F2F0EB",
+  bg:"#111411", surface:"#191e18", surfaceHi:"#252c22", line:"#2e352b", lineHi:"#434d3d",
+  ice:"#f6f7ee", paper:"#e1e8da", muted:"#b1bba9", faint:"#8b9883",
+  electric:"#d2ff43", turquoise:"#91edcc", violet:"#c7b9ff", rose:"#ffaaa2",
+  up:"#62e6ab", down:"#ff7978", warning:"#ffca72", mintGlass:"#d2ff43"
 };
-
-/* White theme: same structural logic, inverted — a paper-white canvas,
-   near-black ink, identical Ember accent so the brand reads the same in
-   either mode. Kept flat (no translucency), same reason as Dark below. */
 const WHITE_THEME = {
-  // Чистый белый и чёрный, между ними только серые: цвет остаётся лишь
-  // у смысла — рост, падение, предупреждение. Зеркало тёмной темы.
-  bg: "#FFFFFF",
-  surface: "#F5F5F5",
-  surfaceHi: "#EEEEEE",
-  line: "#E6E6E6",
-  lineHi: "#D6D6D6",
-  ice: "#000000",
-  paper: "#111111",
-  muted: "#6E6E73",
-  faint: "#A1A1A6",
-  electric: "#000000",
-  turquoise: "#000000",
-  violet: "#000000",
-  rose: "#6E6E73",
-  // Те же тона, что на графике, но потемнее: неон со свечей на белом
-  // листе не читается вовсе.
-  up: "#00A34C",
-  down: "#E11D2A",
-  warning: "#C77A16",
-  mintGlass: "#000000",
+  bg:"#FFFFFF", surface:"#f2f5ee", surfaceHi:"#e5ebdf", line:"#dce4d6", lineHi:"#c2cdb9",
+  ice:"#151a12", paper:"#283322", muted:"#56624e", faint:"#697860",
+  electric:"#486900", turquoise:"#046a50", violet:"#654496", rose:"#a32a4e",
+  up:"#00734f", down:"#c42d41", warning:"#8d5100", mintGlass:"#486900"
 };
-
 const THEMES = { Dark: DARK_THEME, White: WHITE_THEME };
 
 /* hexA(hex, alpha) -> "rgba(r,g,b,alpha)". Lets glow/ring/shadow effects
@@ -143,7 +99,7 @@ let T = { ...DARK_THEME };
    светлые. Поэтому в светлой теме шапка белая всегда — с тёмной в
    полноэкранном режиме часы и плашки становились белыми на белом. */
 function цветШапкиTelegram(светлая) {
-  return светлая ? "#FFFFFF" : "#000000";
+  return светлая ? "#FFFFFF" : "#111411";
 }
 function applyTheme(mode) {
   mode = mode === "White" ? "White" : "Dark";
@@ -151,10 +107,10 @@ function applyTheme(mode) {
   // прокрутке за край и на заставке просвечивал бы чёрный.
   if (typeof document !== "undefined") {
     document.documentElement.dataset.theme = mode === "White" ? "light" : "dark";
-    document.documentElement.style.background = mode === "White" ? "#FFFFFF" : "#000000";
+    document.documentElement.style.background = mode === "White" ? "#FFFFFF" : "#111411";
     try {
       const tg = window.Telegram && window.Telegram.WebApp;
-      const цвет = mode === "White" ? "#FFFFFF" : "#000000";
+      const цвет = mode === "White" ? "#FFFFFF" : "#111411";
       if (tg && tg.setHeaderColor) tg.setHeaderColor(цветШапкиTelegram(mode === "White"));
       if (tg && tg.setBackgroundColor) tg.setBackgroundColor(цвет);
       if (tg && tg.setBottomBarColor) tg.setBottomBarColor(цвет);
@@ -162,7 +118,7 @@ function applyTheme(mode) {
   }
   Object.assign(T, THEMES[mode] || DARK_THEME);
   PRISM = mode === "White" ? LIGHT_PRISM : DARK_PRISM;
-  PRISM_TEXT = "#2A2C31";
+  PRISM_TEXT = "#111411";
 }
 function glow(alpha) { return hexA(T.turquoise, alpha); }
 function ink(alpha) { return hexA(T.ice, alpha); }
@@ -1740,7 +1696,7 @@ function tf(key, vars) {
    так они читаются как одно семейство. */
 /* Готовые сочетания из тёмной подборки, а не подобранные на глаз:
    «Amin» (#8E2DE2 → #4A00E0) — фирменный акцент, он же цвет маскота. */
-const ГРАДИЕНТ_БРЕНДА = "linear-gradient(135deg, #F2F0EB 0%, #DCD9D2 100%)";
+const ГРАДИЕНТ_БРЕНДА = "linear-gradient(112deg,#d2ff43,#b9f864)";
 /* Кнопки.
  *
  * Фиолетовый остался ровно один — на создании аккаунта. Там нажатие
@@ -1753,7 +1709,7 @@ const ГРАДИЕНТ_БРЕНДА = "linear-gradient(135deg, #F2F0EB 0%, #DCD9
  * работе, ночная синь в кошельке и хвоя на подтверждениях. По ним всем
  * так же идёт медленная волна от края к краю: оттенки соседние, надпись
  * читается ровно, а кнопка не выглядит наклейкой. */
-const ЦВЕТ_ВХОДА = "linear-gradient(112deg, #DEDBD4 0%, #F2F0EB 24%, #FFFFFF 50%, #F2F0EB 76%, #DEDBD4 100%)";
+const ЦВЕТ_ВХОДА = "linear-gradient(108deg,#d2ff43,#e5ff86)";
 // Главные кнопки — светлые, как в промо-ролике. Графитовая заливка с
 // тёмной надписью на чёрном фоне читалась выключенной кнопкой: на неё
 // не хотелось нажимать, даже когда действие было доступно.
@@ -1763,7 +1719,7 @@ const ЦВЕТ_КНОПКИ_ХВОЯ = ЦВЕТ_КНОПКИ;
 /* Та же краска плоским цветом — для мест, где градиент не годится:
    внутри другого градиента (градиент в градиенте — не CSS) и на
    мелочи вроде точек кода, где перелив всё равно не виден. */
-const ЦВЕТ_КНОПКИ_ПЛОСКО = "#F2F0EB";
+const ЦВЕТ_КНОПКИ_ПЛОСКО = "#d2ff43";
 /* Тот же перелив для текста. Краски светлее кнопочных: буквы лежат на
    тёмном небе, и фирменный фиолет в них ушёл бы в нечитаемое пятно —
    поэтому волна идёт от белого к сирени и обратно. */
@@ -1866,7 +1822,7 @@ const текстГрадиентом = (градиент) => ({
 const DARK_PRISM = ГРАДИЕНТ_БРЕНДА;
 const LIGHT_PRISM = ГРАДИЕНТ_БРЕНДА;
 let PRISM = DARK_PRISM;
-let PRISM_TEXT = "#2A2C31"; // Midnight ink reads best set on solid Ember in both themes
+let PRISM_TEXT = "#111411"; // Midnight ink reads best set on solid Ember in both themes
 const FACET = "polygon(18% 0%, 100% 0%, 100% 82%, 82% 100%, 0% 100%, 0% 18%)";
 
 /* Editorial serif for display type (hero numbers, page titles, section
@@ -1885,8 +1841,8 @@ const FACET = "polygon(18% 0%, 100% 0%, 100% 82%, 82% 100%, 0% 100%, 0% 18%)";
    полужирным и жирным по приложению, не сдвинулось ни на пиксель. Jost
    остаётся запасным на случай, если файл шрифта не доехал: он ближе
    всех по пропорциям. */
-const displayFont = "'MintlyUI', 'Jost', 'Segoe UI', sans-serif";
-const bodyFont = "'MintlyUI', 'Jost', -apple-system, sans-serif";
+const displayFont = "Inter, system-ui, sans-serif";
+const bodyFont = "Inter, system-ui, sans-serif";
 const monoFont = "'MintlyUI', 'Jost', 'Courier New', monospace";
 
 /* Motion stays quiet: no overshoot/bounce, 200–300ms, ease-out. */
@@ -2184,7 +2140,36 @@ function useLocalCounter(storageKey, capAtOne = false) {
 function GlobalStyle() {
   return (
     <style>{`
-      html, body, #root { height: 100%; margin: 0; padding: 0; background: ${T.bg}; -webkit-tap-highlight-color: transparent; }
+      .mint-nav{position:absolute;z-index:6;bottom:0;left:0;right:0;display:flex;align-items:center;padding:6px 5px 7px;background:${T.surface};border-top:1px solid ${T.lineHi};box-shadow:0 -8px 26px #0001}
+.mint-nav .mint-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:1;min-width:0;padding:0;height:56px;letter-spacing:-.02em;color:${T.muted};font:650 clamp(9px,2.7vw,12px)/1.15 system-ui;background:none;border:0}
+.mint-tab span{height:32px;min-width:38px;display:grid;place-items:center;border-radius:10px}
+.mint-nav .mint-tab[aria-current],.mint-nav .mint-tab[aria-expanded=true]{color:${T.electric}}
+.mint-tab[aria-current] span{background:${hexA(T.electric,.1)}}
+.mint-nav .mint-tab.create span{background:#d2ff43;color:#111411;width:42px}
+.mint-nav button:active{opacity:.64}
+.mint-dismiss{position:fixed;inset:0;background:#0006;border:0}
+.mint-networks{position:absolute;right:12px;bottom:calc(100% + 6px);padding:6px;border-radius:16px;background:${T.surfaceHi};border:1px solid ${T.lineHi};width:205px;max-height:58vh;overflow:auto;box-shadow:0 10px 24px #0003}
+.mint-networks button{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:none;color:${T.ice};font-weight:650;width:100%}
+.mint-networks button[aria-pressed=true]{color:${T.electric};background:${hexA(T.electric,.09)}}
+.mint-networks svg{margin-left:auto}
+.mint-networks img{border-radius:50%}
+.mint-heading h1{display:flex;align-items:center;gap:11px}
+.mint-heading h1:before{content:"";width:8px;height:26px;transform:skew(-12deg);background:${T.electric};border-radius:2px;flex:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid ${T.electric};outline-offset:2px}
+input,textarea{caret-color:${T.electric};accent-color:${T.electric}}
+.fx-tap{touch-action:manipulation}
+@media (prefers-reduced-motion:reduce){.fx-tap,.fx-view,.fx-card,.mint-nav *{animation:none!important;transition:none!important}}
+html[data-theme=light] .studio{--paper:#171c14;--ink:#fff;--quiet:#56614f}
+html[data-theme=light] .studio-poster{color:#111411}
+html[data-theme=light] .studio-poster button{background:#111411}
+html[data-theme=light] .studio-top svg path{fill:#4b6a03}
+html[data-theme=light] .studio-avatar,html[data-theme=light] .studio-actions button,html[data-theme=light] .devscreen input{background:#eff3ea;color:#111411}
+html[data-theme=light] .studio-actions,html[data-theme=light] .studio-row,html[data-theme=light] .dev-address{border-color:#d6ddcf}
+html[data-theme=light] .studio-actions{background:#d6ddcf}
+html[data-theme=light] .studio-actions svg,html[data-theme=light] .devscreen a,html[data-theme=light] .studio-title button,html[data-theme=light] .devscreen>small,html[data-theme=light] .dev-address button{color:#486900}
+html[data-theme=light] .devscreen p{color:#47503f}
+
+ html, body, #root { height: 100%; margin: 0; padding: 0; background: ${T.bg}; -webkit-tap-highlight-color: transparent; }
       /* Цифры одной ширины по всему приложению. Цена в ленте обновляется
          раз в несколько секунд, и с обычными цифрами (единица уже нуля)
          строка при каждом обновлении дёргалась вбок; на шкале графика от
@@ -9038,8 +9023,8 @@ function БоковаяПанельПК({ view, tab, profile, accountCreated, с
       onClick={() => { haptic("light"); onClick(); }}
       className="fx-tap flex items-center w-full"
       style={{
-        gap: 14, padding: "12px 14px", borderRadius: 14, border: "none", textAlign: "left",
-        background: активна ? T.surfaceHi : "transparent", color: активна ? T.ice : T.muted,
+        gap: 14, padding: "12px 14px", borderRadius: 9, border: "none", textAlign: "left",
+        background: активна ? T.surfaceHi : "transparent", color: активна ? T.electric : T.muted,
         fontFamily: displayFont, fontSize: 15.5, fontWeight: 700, transition: `background ${EASE}, color ${EASE}`,
       }}
     >{содержимое}</button>
@@ -9048,11 +9033,11 @@ function БоковаяПанельПК({ view, tab, profile, accountCreated, с
     <aside style={{
       position: "absolute", left: 0, top: 0, bottom: 0, width: ШИРИНА_ПАНЕЛИ_ПК, zIndex: 6,
       display: "flex", flexDirection: "column", gap: 6, padding: "22px 14px",
-      borderRight: `1px solid ${T.line}`, background: T.bg,
+      borderRight: `1px solid ${T.line}`, background: T.surface,
     }}>
       <div className="flex items-center" style={{ gap: 12, padding: "2px 8px 20px" }}>
-        <ЗнакЗвезда size={44} />
-        <span style={{ fontFamily: displayFont, color: T.ice, fontSize: 34, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1 }}>Mintly</span>
+        <span style={{color:T.electric,fontWeight:950,fontSize:32}}>M</span>
+        <span style={{ fontFamily: displayFont, color: T.ice, fontSize: 34, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1 }}>mintly</span>
       </div>
       {пункты.map((п) => {
         const активна = п.id === "create" ? view === "create" : tab === п.id && view !== "create";
@@ -11406,8 +11391,8 @@ function BuySheet({ item, kind, coins, cosmetics, onBuy, onClose }) {
    отдельной шапки над ним нет. */
 function ЗаголовокРаздела({ children, справа = null, style }) {
   return (
-    <div className="flex items-center justify-between" style={{ gap: 12, minHeight: 44, paddingTop: 6, ...style }}>
-      <h1 style={{ fontFamily: displayFont, color: T.ice, fontSize: 38, fontWeight: 800, lineHeight: 1.05, letterSpacing: "-0.01em", margin: 0 }}>{children}</h1>
+    <div className="mint-heading flex items-center justify-between" style={{ gap: 12, minHeight: 44, paddingTop: 6, ...style }}>
+      <h1 style={{ fontFamily: displayFont, color: T.ice, fontSize: 32, fontWeight: 800, lineHeight: 1.05, letterSpacing: "-0.045em", margin: 0 }}>{children}</h1>
       {справа}
     </div>
   );
@@ -11577,7 +11562,7 @@ const ВСЕ_СЕТИ = [
 function ПодписьСетиМемпада({ сеть }) {
   const с = ВСЕ_СЕТИ.find((x) => x.ключ === сеть) || ВСЕ_СЕТИ[0];
   return (
-    <div className="flex items-center" style={{ gap: 10, marginTop: -8 }}>
+    <div className="flex items-center" style={{ gap: 8, marginTop: -8, width:"fit-content", background:T.surfaceHi, padding:"6px 11px",borderRadius:8 }}>
       <img src={с.лого} alt="" width={22} height={22} style={{ borderRadius: "50%" }} />
       <span style={{ fontFamily: bodyFont, color: T.muted, fontSize: 14, fontWeight: 600 }}>{с.имя}</span>
     </div>
@@ -17174,7 +17159,7 @@ function СтраницаРынков({ открыт, onClose = () => {}, showTo
               {есть.map(([к, подпись]) => (
                 <button key={к} onClick={() => { haptic("light"); setРаздел(к); }} className="fx-tap rounded-full"
                   style={{ padding: "10px 18px", border: "none", fontFamily: displayFont, fontSize: 15, fontWeight: 800,
-                    background: раздел === к ? T.ice : "transparent", color: раздел === к ? T.bg : T.muted, boxShadow: раздел === к ? "none" : `inset 0 0 0 1px ${T.lineHi}` }}>
+                    background: раздел === к ? "#d2ff43" : T.surface, color: раздел === к ? "#111411" : T.muted, boxShadow: раздел === к ? "none" : `inset 0 0 0 1px ${T.lineHi}` }}>
                   {подпись}
                 </button>
               ))}
@@ -23048,7 +23033,7 @@ function КарточкаСтрок({ заголовок, строки }) {
       {заголовок ? (
         <span style={{ fontFamily: displayFont, color: T.ice, fontSize: 18, fontWeight: 800, letterSpacing: "-0.01em" }}>{заголовок}</span>
       ) : null}
-      <div style={{ background: T.surface, borderRadius: 20, padding: "2px 16px" }}>
+      <div style={{ background: T.surface, border:"1px solid "+T.line, borderRadius: 12, padding: "2px 16px" }}>
         {видимые.map(([подпись, значение, цвет], i) => (
           <div
             key={подпись}
@@ -30632,16 +30617,16 @@ function telegramStartParam() {
    правкой одного объекта. Эти же числа продублированы в index.html
    (заставка): окно входа продолжает её, расхождение видно как скачок. */
 const ОНБ = {
-  фон: "#000000", // абсолютно чёрный, как всё приложение
-  поле: "#14171F",
+  фон: "#111411", // абсолютно чёрный, как всё приложение
+  поле: "#22291e",
   текст: "#F2F0EB",
   приглушённый: "rgba(242, 240, 235, 0.55)",
   рамка: "rgba(242, 240, 235, 0.35)",
   штрихТихий: "rgba(242, 240, 235, 0.30)",
-  текстКнопки: "#2A2C31",
-  каретка: "#0A84FF",
+  текстКнопки: "#111411",
+  каретка: "#d2ff43",
   точка: "#8A8D95",
-  радиус: 12,
+  радиус: 8,
   высота: 52,
   боковой: 24,
   логоКрупный: 84,
@@ -30817,7 +30802,7 @@ function ОнбШаги({ шаг, всего = 3 }) {
 function ОнбЗаголовок({ title, lead }) {
   return (
     <div className="flex flex-col" style={{ gap: 8, textAlign: "center", paddingBottom: 18 }}>
-      <span style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif', color: ОНБ.текст, fontSize: 28, fontWeight: 700, letterSpacing: "-0.015em", lineHeight: 1.15, textWrap: "balance" }}>
+      <span style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif', color: ОНБ.текст, fontSize: 31, fontWeight: 800, letterSpacing: "-0.045em", lineHeight: 1.15, textWrap: "balance" }}>
         {title}
       </span>
       {lead ? <span style={{ fontFamily: bodyFont, color: ОНБ.приглушённый, fontSize: 15, lineHeight: 1.4, textWrap: "balance" }}>{lead}</span> : null}
@@ -34025,10 +34010,10 @@ const FEE_PERCENT = 0; // комиссии площадки нет
   }, [сетьМемпада]);
   // В мемпаде панель сворачивается до одного его кружка: рынок занимает
   // весь экран, а прочие разделы возвращаются повторным нажатием на него.
-  const [навСвёрнута, setНавСвёрнута] = useState(false);
+  
   const [менюСети, setМенюСети] = useState(false);
   useEffect(() => {
-    if (tab !== "mempad") { setНавСвёрнута(false); setМенюСети(false); }
+    if (tab !== "mempad") {  setМенюСети(false); }
   }, [tab]);
   const [token, setToken] = useState(null);
 
@@ -37879,7 +37864,7 @@ function mapTokenRow(row) {
             <СтраницаРынков вкладка открыт={view === "markets"} showToast={showToast} />
           </KeepAlive>
           {DEV_MINT && !этоПК() && view==="wallet" && <>
-              <div style={{display:"flex",gap:10,padding:"12px 16px",background:"#111411"}}>
+              <div style={{display:"flex",gap:10,padding:"12px 16px",background:T.bg}}>
               {["Phantom · Devnet","Mintly"].map((item,i)=><button key={i} style={{padding:12,background:devWallet===(i===0)?"#d2ff43":"#282d26",color:devWallet===(i===0)?"#111":"white",borderRadius:8}} onClick={()=>setDevWallet(i===0)}>{item}</button>)}
               </div>
               {devWallet && <div className="px-4"><DevStudio walletOnly onBack={()=>goTab("home")} onCreate={openCreate}/></div>}
@@ -38022,229 +38007,32 @@ function mapTokenRow(row) {
             />
         </СтраницаПрофиля>
 
-        {/* Панель разделов — плавающая капсула, как и была: отдельный
-            предмет поверх приложения, а не полоса, приросшая к нижнему
-            краю. Лента прокручивается под ней, и по просвету по бокам
-            видно, что экран продолжается дальше.
-
-            Размытия подложки нет намеренно: панель висит над прокруткой,
-            и браузер пересчитывал бы его на каждом кадре списка. Плотная
-            заливка выглядит так же и ничего не стоит. */}
-        {!этоПК() && (() => {
-          // Свёртка — только пока стоишь в самом мемпаде: поверх запуска
-          // или в другом разделе панель всегда полная.
-          const свёрнута = навСвёрнута && tab === "mempad" && view !== "create";
-          // Всё движение — только transform и opacity: прежняя свёртка
-          // меняла ширину, и браузер на каждом кадре заново раскладывал
-          // панель и пересчитывал размытие под ней — отсюда рывки.
-          const ХОД = "560ms cubic-bezier(0.65, 0, 0.25, 1)";
-          // Знак сети — отдельным компонентом снаружи: объявленный здесь, он
-          // был новым на каждой перерисовке, монтировался заново и
-          // повторял анимацию смены сети — значок скакал от каждой цены.
-          const ЗнакСети = ЗнакСетиНав;
-          const КРУГ = 58, ЗАЗОР = 8, ПОЛЕ = 9;
-          const ПУНКТЫ = [
-            { id: "home", label: t("navHome"), icon: ЗначокДом },
-            { id: "mempad", label: t("navMempad"), icon: ЗначокОбмен },
-            { id: "create", label: t("navCreate"), icon: ЗначокРакета },
-            // Биржа — фьючерсы, металлы, индексы через Hyperliquid.
-            { id: "markets", label: lang === "EN" ? "Markets" : "Биржа", icon: ЗначокБиржа },
-            { id: "wallet", label: t("navWallet"), icon: ЗначокСтолбики },
+        {!этоПК() && !клавиатура && (() => {
+          const items = [
+            ["home", t("navHome"), HomeIcon], ["mempad", t("navMempad"), TrendingUp],
+            ["create", t("navCreate"), Plus], ["markets", lang==="EN"?"Markets":"Биржа", Globe],
+            ["wallet", t("navWallet"), Wallet],
           ];
-          const ШИР = ПОЛЕ * 2 + ПУНКТЫ.length * КРУГ + (ПУНКТЫ.length - 1) * ЗАЗОР;
-          const ВЫС = КРУГ + ПОЛЕ * 2;
-          const центр = (i) => ПОЛЕ + КРУГ / 2 + i * (КРУГ + ЗАЗОР);
-          const ЦМ = центр(1);
-          const ОТСТУП_СЕТИ = 10;
-          // Свёрнутая пара «мемпад + сеть» должна стоять по центру экрана,
-          // поэтому вся панель целиком съезжает на эту величину.
-          const сдвиг = ШИР / 2 - (ЦМ - ВЫС / 2 + (ВЫС * 2 + ОТСТУП_СЕТИ) / 2);
-          const стекло = {
-            // В светлой теме стекло светлое: тёмная дымка на белом
-            // выглядела серой грязью.
-            background: T.bg === "#FFFFFF" ? hexA("#FFFFFF", 0.72) : hexA("#000000", 0.22),
-            boxShadow: T.bg === "#FFFFFF" ? `0 8px 30px ${hexA("#000000", 0.12)}, inset 0 0 0 1px ${hexA("#000000", 0.06)}` : undefined,
-            backdropFilter: "blur(26px) saturate(1.5)",
-            WebkitBackdropFilter: "blur(26px) saturate(1.5)",
-          };
-          return (
-        <div
-          style={{
-            position: "absolute", left: "50%", bottom: insetBottom + 6, zIndex: 5,
-            width: ШИР, height: ВЫС,
-            transform: `translateX(-50%) translateX(${свёрнута ? сдвиг : 0}px)`,
-            transition: `transform ${ХОД}`,
-            // Под клавиатурой панели не видно — без анимации, как будто
-            // клавиатура просто её закрыла.
-            visibility: клавиатура ? "hidden" : "visible",
-          }}
-        >
-          {/* Капсула — из двух половин, разрезанных по центру мемпада.
-              Каждая — пилюля в своём окне: при свёртке они въезжают друг
-              в друга, и от панели остаётся круг вокруг мемпада. Так её
-              края сходятся с обеих сторон одним сдвигом, без перерасчёта
-              размеров. */}
-          <div style={{ position: "absolute", left: 0, top: 0, width: ЦМ, height: ВЫС, overflow: "hidden", borderRadius: `${ВЫС / 2}px 0 0 ${ВЫС / 2}px` }}>
-            <div style={{
-              ...стекло, position: "absolute", left: 0, top: 0, width: ЦМ + ВЫС, height: ВЫС, borderRadius: ВЫС / 2,
-              transform: `translateX(${свёрнута ? ЦМ - ВЫС / 2 : 0}px)`, transition: `transform ${ХОД}`,
-            }} />
-          </div>
-          <div style={{ position: "absolute", left: ЦМ, top: 0, width: ШИР - ЦМ, height: ВЫС, overflow: "hidden", borderRadius: `0 ${ВЫС / 2}px ${ВЫС / 2}px 0` }}>
-            <div style={{
-              ...стекло, position: "absolute", right: 0, top: 0, width: ШИР - ЦМ + ВЫС, height: ВЫС, borderRadius: ВЫС / 2,
-              transform: `translateX(${свёрнута ? -(ШИР - ЦМ - ВЫС / 2) : 0}px)`, transition: `transform ${ХОД}`,
-            }} />
-          </div>
-          {/* Минти сидит на краю полной капсулы; на одном кружке ему места
-              нет — прячется, пока панель свёрнута. */}
-          {/* Минти на капсуле убран вместе с маскотом. */}
-          {/* Профиля в панели нет: туда ходят за своими делами, а не
-              переключаются между ним и рынком. Вход — по аватарке в углу
-              главной, как это устроено везде. Запуск — не раздел, а
-              действие, но без него панель называла не все места, куда
-              ведёт приложение, — добавлен тем же кружком, только не
-              подсвечивается: у него нет своего «текущего» экрана. */}
-          {ПУНКТЫ.map(({ id, label, icon: Icon, locked }, i) => {
-            // Запуск — поверх текущего раздела, а не переключение на
-            // него: если подсвечивать «создать» и сам раздел разом,
-            // получаются два выбранных кружка сразу. Пока открыт запуск,
-            // раздел под ним подсветку временно уступает.
-            /* Горит только раздел, который сейчас на экране: ушёл в
-               достижения, профиль или карточку токена — главная уже не
-               «текущая», и белый кружок под ней сбивал с толку. */
-            const active = id === "create" ? view === "create" : tab === id && view === id;
-            const скрыт = свёрнута && id !== "mempad";
-            // Прячущиеся кружки уезжают к мемпаду вместе с краем капсулы
-            // и гаснут раньше, чем он до них дойдёт.
-            const к = скрыт ? (ЦМ - центр(i)) * 0.6 : 0;
-            return (
-              <button
-                key={id} aria-label={label} aria-current={active?"page":undefined}
-                // Отклик отдаём сразу, до перерисовки: тяжёлый экран
-                // строится десятую долю секунды, и без него кажется, что
-                // нажатие не прошло — человек жмёт второй раз.
-                onClick={() => {
-                  haptic("light");
-                  setМенюСети(false);
-                  if (id === "create") { openCreate(); return; }
-                  if (id === "mempad") {
-                    // Первое нажатие открывает мемпад и сворачивает
-                    // панель, повторное — разворачивает её обратно.
-                    if (tab === "mempad" && view !== "create") setНавСвёрнута((v) => !v);
-                    else { setНавСвёрнута(true); goTab(id); }
-                    return;
-                  }
-                  setНавСвёрнута(false);
-                  goTab(id);
-                }}
-                tabIndex={скрыт ? -1 : 0}
-                className="fx-tap flex items-center justify-center"
-                style={{
-                  position: "absolute", left: центр(i) - КРУГ / 2, top: ПОЛЕ,
-                  border: "none", padding: 0,
-                  width: КРУГ, height: КРУГ, borderRadius: "50%",
-                  background: active ? T.ice : "transparent",
-                  opacity: скрыт ? 0 : 1,
-                  transform: `translateX(${к}px) scale(${скрыт ? 0.5 : 1})`,
-                  pointerEvents: скрыт ? "none" : "auto",
-                  transition: `background ${EASE}, opacity ${скрыт ? "260ms" : "360ms"} ease ${скрыт ? "0ms" : "180ms"}, transform ${ХОД}`,
-                }}
-              >
-                <Icon
-                  // Ракета после поворота на 45° занимает диагональ
-                  // шире, чем прямо стоящие значки той же высоты, и
-                  // казалась крупнее и выше остальных — здесь чуть
-                  // меньше, чтобы верх и низ совпали с общим рядом.
-                  size={id === "create" ? 22 : 26}
-                  strokeWidth={active ? 2 : 1.8}
-                  color={active ? T.bg : "#9B9FA9"}
-                />
-                {/* Кошелёк ещё не заведён — точка зовёт туда, иначе раздел
-                    легко пропустить: всё остальное в приложении работает и без него. */}
-                {id === "wallet" && accountCreated && фразаКошелька && !фразаКошелька.начато && (
-                  <span aria-hidden style={{ position: "absolute", top: 9, right: 9, width: 9, height: 9, borderRadius: "50%", background: T.down }} />
-                )}
-                {locked && (
-                  <div style={{ position: "absolute", top: -3, right: -3, width: 14, height: 14, borderRadius: "50%", background: T.surface, border: "none", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <Lock size={8} color={T.muted} />
-                  </div>
-                )}
-              </button>
-            );
-          })}
-        {/* Сеть — такой же круглой капсулой рядом со свёрнутой панелью:
-            один знак без подписи, по нажатию — меню из двух сетей. */}
-        {/* Пока панель развёрнута, место кружка сети приходится ровно на
-            «Запуск» — обёртка не должна ловить касания, иначе кнопка под
-            ней не нажималась. */}
-        <div style={{ position: "absolute", left: ЦМ + ВЫС / 2 + ОТСТУП_СЕТИ, top: 0, width: ВЫС, height: ВЫС, pointerEvents: свёрнута ? "auto" : "none" }}>
-          <button
-            aria-label="Сеть"
-            tabIndex={свёрнута ? 0 : -1}
-            onClick={() => { haptic("light"); setМенюСети((v) => !v); }}
-            className="fx-tap flex items-center justify-center"
-            style={{
-              ...стекло,
-              position: "absolute", left: 0, top: 0, width: ВЫС, height: ВЫС, padding: 0, border: "none", borderRadius: "50%",
-              opacity: свёрнута ? 1 : 0,
-              transform: свёрнута ? "translateX(0) scale(1)" : "translateX(-24px) scale(0.5)",
-              pointerEvents: свёрнута ? "auto" : "none",
-              transition: `opacity ${свёрнута ? "360ms" : "220ms"} ease ${свёрнута ? "200ms" : "0ms"}, transform ${ХОД}`,
-            }}
-          >
-            <span style={{ width: КРУГ, height: КРУГ, borderRadius: "50%", background: менюСети ? "#FFFFFF" : "transparent", display: "flex", alignItems: "center", justifyContent: "center", transition: `background ${EASE}` }}>
-              <ЗнакСети key={сетьМемпада} сеть={сетьМемпада} size={30} style={{ animation: "навСетьСмена 360ms cubic-bezier(0.2, 1.3, 0.4, 1)" }} />
-            </span>
-          </button>
-          {/* Меню всплывает над кружком; закрывается выбором или любым
-              касанием мимо. */}
-          {свёрнута && менюСети && (
-            <>
-              <div onClick={() => setМенюСети(false)} style={{ position: "fixed", inset: -2000, zIndex: -1 }} />
-              <div
-                style={{
-                  position: "absolute", right: 0, bottom: "calc(100% + 10px)", minWidth: 196, padding: 6, whiteSpace: "nowrap",
-                  borderRadius: 18, background: T.surface, border: `1px solid ${T.line}`,
-                  boxShadow: "0 18px 40px rgba(0,0,0,0.45)",
-                  transformOrigin: "100% 100%", animation: "навМенюСети 260ms cubic-bezier(0.2, 1.1, 0.4, 1)",
-                }}
-              >
-                {[["ton", "Gram"], ["sol", "Solana"], ...Object.entries(СЕТИ_EVM).map(([к, с]) => [к, с.имя])].map(([ключ, имя]) => {
-                  const выбрана = сетьМемпада === ключ;
-                  return (
-                    <button
-                      key={ключ}
-                      onClick={() => {
-                        haptic("light");
-                        setМенюСети(false);
-                        if (выбрана && view !== "mempad") { запомнитьТокен(null); goTab("mempad"); return; }
-                        if (!выбрана) setСетьМемпада(ключ);
-                        // Меню сети видно и поверх карточки токена: выбор
-                        // другой сети там значит «покажи её рынок», а не
-                        // просто смену кружка над чужим токеном.
-                        if (view !== "mempad") { запомнитьТокен(null); goTab("mempad"); }
-                      }}
-                      className="fx-tap flex items-center"
-                      style={{
-                        width: "100%", gap: 12, padding: "10px 12px", border: "none", borderRadius: 12,
-                        background: выбрана ? T.surfaceHi : "transparent",
-                        color: выбрана ? T.ice : T.muted,
-                        fontFamily: bodyFont, fontSize: 15, fontWeight: выбрана ? 700 : 500, textAlign: "left",
-                      }}
-                    >
-                      <ЗнакСети сеть={ключ} size={24} />
-                      <span style={{ flex: 1 }}>{имя}</span>
-                      {выбрана && <Check size={16} color={T.ice} />}
-                    </button>
-                  );
-                })}
+          const market = view==="mempad" || view==="token";
+          return <nav className="mint-nav" aria-label={lang==="EN"?"Navigation":"Навигация"} style={{paddingBottom:Math.max(7,insetBottom)}}>
+            {market && менюСети && <>
+              <button className="mint-dismiss" aria-label="Закрыть" onClick={()=>setМенюСети(false)}/>
+              <div className="mint-networks">
+                {ВСЕ_СЕТИ.map(s=><button key={s.ключ} aria-pressed={сетьМемпада===s.ключ} onClick={()=>{
+                  haptic("light");setМенюСети(false);setСетьМемпада(s.ключ);
+                  if(view==="token"){запомнитьТокен(null);goTab("mempad")}
+                }}><img src={s.лого} width={22} height={22} alt=""/>{s.имя}{сетьМемпада===s.ключ && <Check size={17}/>}</button>)}
               </div>
-            </>
-          )}
-        </div>
-        </div>
-          );
+            </>}
+            {items.map(([id,label,Icon])=><button key={id} className={"mint-tab "+id}
+              aria-current={view===id?"page":undefined} aria-label={label}
+              onClick={()=>{haptic("light");setМенюСети(false);if(id==="create")openCreate();else goTab(id)}}>
+              <span><Icon size={id==="create"?24:20} strokeWidth={2}/></span>{label}
+            </button>)}
+            {market && <button className="mint-tab" aria-expanded={менюСети} aria-label={lang==="EN"?"Network":"Сеть"} onClick={()=>setМенюСети(v=>!v)}>
+              <span><ЗнакСетиНав сеть={сетьМемпада} size={21}/></span>{lang==="EN"?"Network":"Сеть"}
+            </button>}
+          </nav>
         })()}
       </div>
     </div>

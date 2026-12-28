@@ -24,8 +24,8 @@ const БОТ = import.meta.env.VITE_TG_BOT || "MintlyCobot";
 const СВЕТЛАЯ = (() => { try { return localStorage.getItem("mintly_theme") === "White"; } catch { return false; } })();
 const Ц = СВЕТЛАЯ
   ? { фон: "#FFFFFF", поверхность: "#F5F5F5", выше: "#EEEEEE", линия: "rgba(0,0,0,0.08)", лёд: "#000000", тусклый: "#6E6E73", вниз: "#E11D2A", наЛьду: "#FFFFFF" }
-  : { фон: "#000000", поверхность: "#141416", выше: "#1C1C1F", линия: "rgba(255,255,255,0.08)", лёд: "#F2F2F0", тусклый: "#8E8E93", вниз: "#FF4D5E", наЛьду: "#0B0B0F" };
-const ШРИФТ = "'MintlyUI', 'Jost', system-ui, sans-serif";
+  : { фон: "#111411", поверхность: "#191e18", выше: "#252c22", линия: "rgba(255,255,255,0.08)", лёд: "#F2F2F0", тусклый: "#b1bba9", вниз: "#FF4D5E", наЛьду: "#0B0B0F" };
+const ШРИФТ = "Inter, system-ui, sans-serif";
 
 /* Приветствие — первое, что видит гость на мониторе.
  *
@@ -607,7 +607,7 @@ function Приветствие({ onРаздел }) {
     return () => window.removeEventListener("scroll", н);
   }, []);
   const МЕНЮ = [["Мемпад", "mempad"], ["Создать", "create"], ["Кошелёк", "wallet"], ["Профиль", "profile"]].map(([имя, р]) => [имя, () => onРаздел(р)]);
-  const кнопкаГлавная = { height: 48, padding: "0 26px", borderRadius: 14, border: "none", cursor: "pointer", background: Ц.лёд, color: Ц.наЛьду, fontFamily: ШРИФТ, fontSize: 16, fontWeight: 800 };
+  const кнопкаГлавная = { height: 48, padding: "0 26px", borderRadius: 14, border: "none", cursor: "pointer", background: "#d2ff43", color: "#111411", fontFamily: ШРИФТ, fontSize: 16, fontWeight: 800 };
 
   if (!готово) return null;
   return (
