@@ -36583,22 +36583,32 @@ function mapTokenRow(row) {
   const [назадФразы, setНазадФразы] = useState(null);
 
   useEffect(() => {
-    if (!accountCreated || !userId) { setФразаКошелька(null); return undefined; }
-    let жив = true;
-    (async () => {
+    setФразаКошелька(null);
+    const controller=new AbortController();
+    let жив=true;
+    const timeout=setTimeout(()=>{
+      жив=false;
+      controller.abort();
+      setФразаКошелька({недоступен:true});
+    },12000);
+    (async()=>{
       try {
-        const { состояниеФразы } = await import("./appWallet");
-        const о = await состояниеФразы();
-        if (жив) setФразаКошелька({
-          готово: !!(о && о.ready),
-          начато: !!(о && (о.started || о.ready)),
-          когда: (о && о.confirmedAt) || null,
-        });
+        const response=await fetch(апи("/api/wallet-solana?action=enabled"),{cache:"no-store",signal:controller.signal});
+        if(!response.ok || !(await response.json()).enabled) throw Error("offline");
+        if(!жив)return;
+        if(!accountCreated || !userId){
+          setФразаКошелька({недоступен:true,вход:true});
+          return;
+        }
+        const { состояниеФразы }=await import("./appWallet");
+        const о=await состояниеФразы();
+        if(!о || typeof о.ready!=="boolean")throw Error("state");
+        if(жив)setФразаКошелька({готово:о.ready,начато:!!(о.started||о.ready),когда:о.confirmedAt||null});
       } catch {
-        if (жив) setФразаКошелька({ недоступен: true });
-      }
+        if(жив)setФразаКошелька({недоступен:true});
+      } finally {clearTimeout(timeout)}
     })();
-    return () => { жив = false; };
+    return ()=>{жив=false;clearTimeout(timeout);controller.abort()};
   }, [accountCreated, userId, walletRetry]);
 
   /* Без аккаунта приложение не показывается вовсе.
@@ -37880,8 +37890,8 @@ function mapTokenRow(row) {
             <small>MINTLY · ОДИН КОШЕЛЁК</small>
             <p>Solana · TON · BNB Chain · Base · Ethereum</p>
             {фразаКошелька?.недоступен && <section role="status" className="devscreen">
-              <h2>Кошелёк временно недоступен</h2>
-              <p>Не удалось загрузить кошелёк Mintly. Не пополняй адреса до восстановления доступа.</p>
+              <h2>{фразаКошелька.вход?"Войди в Mintly":"Кошелёк временно недоступен"}</h2>
+              {фразаКошелька.вход?<button className="dev-action" onClick={openCreateProfile}>Открыть профиль</button>:<p>Не удалось загрузить кошелёк Mintly. Не пополняй адреса до восстановления доступа.</p>}
               <button className="dev-action" onClick={()=>{setФразаКошелька(null);retryWallet(x=>x+1)}}>Проверить снова</button>
             </section>}
             {!фразаКошелька && <p role="status">Загружаем кошелёк…</p>}
