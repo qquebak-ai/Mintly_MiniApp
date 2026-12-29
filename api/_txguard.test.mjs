@@ -1,5 +1,5 @@
 import { Keypair, PublicKey, SystemProgram, Transaction, TransactionInstruction } from "@solana/web3.js";
-import { проверитьТранзакцию } from "/home/user/Facet_MiniApp/api/_txguard.js";
+import { проверитьТранзакцию } from "./_txguard.js";
 
 const хозяин = Keypair.generate();
 const чужой = Keypair.generate();

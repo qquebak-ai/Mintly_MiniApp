@@ -498,6 +498,19 @@ function посчитатьПозицию(кошелёк, mint) {
 export default async function handler(req, res) {
   const действие = String((req.query && req.query.action) || "");
   try {
+    if (действие === "devnet-status" || действие === "devnet-send") {
+      res.setHeader("Cache-Control", "no-store");
+      if (RPC !== "https://api.devnet.solana.com") return res.status(403).json({error:"devnet_only"});
+      if (действие === "devnet-status") {
+        const sig = req.query.signature;
+        if (req.method !== "GET" || typeof sig !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(sig))
+          return res.status(400).json({error:"bad_request"});
+        const result = await rpc("getSignatureStatuses", [[sig]]);
+        const status = result.value[0];
+        return res.status(200).json({state:status?.err ? "failed" :
+          ["confirmed","finalized"].includes(status?.confirmationStatus) ? "confirmed" : "pending"});
+      }
+    }
     if (действие === "quote") {
       const q = await котировка({
         input: req.query.input,
@@ -591,7 +604,7 @@ export default async function handler(req, res) {
       return res.status(200).json(b);
     }
 
-    if (действие === "send") {
+    if (действие === "send" || действие === "devnet-send") {
       if (req.method !== "POST") return res.status(405).json({ error: "method_not_allowed" });
       const тело = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
       const подпись = await отправить(тело.transaction);
@@ -612,6 +625,6 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "unknown_action" });
   } catch (err) {
     console.warn("[solana]", err && err.message);
-    return res.status(502).json({ error: "upstream_failed", detail: String((err && err.message) || err).slice(0, 200) });
+    return res.status(502).json({ error: "upstream_failed" });
   }
 }

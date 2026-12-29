@@ -1973,7 +1973,7 @@ function fmtCountdown(ms) {
    battery or CPU for nothing.
 --------------------------------------------------------- */
 let livePulse = 0;
-const livePulseSubs = new Set();
+const livePulseSubs = new Set<(tick:number)=>void>();
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   let pulseIv = null;
   const startPulse = () => {
@@ -1987,13 +1987,13 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stopPulse(); else startPulse();
   });
-  startPulse();
+  if (!document.hidden) startPulse();
 }
 function useLiveTick() {
   const [tick, setTick] = useState(livePulse);
   useEffect(() => {
     livePulseSubs.add(setTick);
-    return () => livePulseSubs.delete(setTick);
+    return () => { livePulseSubs.delete(setTick); };
   }, []);
   return tick;
 }
@@ -17224,6 +17224,25 @@ function DevStudio({walletOnly=false, onBack, onCreate}) {
   const [name,setName]=useState(""), [symbol,setSymbol]=useState("");
   const [busy,setBusy]=useState(""), [error,setError]=useState(""), [result,setResult]=useState(null);
   const [tick,refresh]=useState(0);
+  useEffect(()=>{
+    if(!result?.signature || result.state!=="pending")return;
+    let stopped=false, attempts=0, timer;
+    async function check(){
+      let state="pending";
+      try{
+        const r=await fetch(апи("/api/solana?action=devnet-status&signature="+encodeURIComponent(result.signature)),{cache:"no-store",signal:AbortSignal.timeout(8000)});
+        if(r.ok)state=(await r.json()).state;
+      }catch{}
+      if(stopped)return;
+      if(state==="confirmed"||state==="failed"){
+        setResult({...result,state});
+        refresh(x=>x+1);
+      }else if(++attempts<12)timer=setTimeout(check,3000);
+      else setResult({...result,state:"unknown"});
+    }
+    check();
+    return ()=>{stopped=true;clearTimeout(timer)};
+  },[result]);
   useEffect(()=>{let alive=true;import("./phantom").then(p=>{if(alive)setSession(p.сохранённаяСессия())}).catch(()=>setError("Не удалось загрузить Phantom"));return()=>{alive=false}},[]);
   useEffect(()=>{
     let live=true;
@@ -17250,10 +17269,10 @@ function DevStudio({walletOnly=false, onBack, onCreate}) {
       setBusy("Подтверди выпуск в Phantom");
       const transaction=await p.подписать(data.transaction,session);
       setBusy("Отправляем в Devnet…");
-      const response=await fetch(апи("/api/solana?action=send"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({transaction})});
+      const response=await fetch(апи("/api/solana?action=devnet-send"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({transaction})});
       const out=await response.json();
       if(!response.ok||!out.signature)throw Error();
-      setResult({signature:out.signature,mint:data.mint});
+      setResult({signature:out.signature,mint:data.mint,state:"pending"});
       refresh(x=>x+1);
     }catch{setError("Подтверждения нет. Проверь историю Phantom и баланс Devnet перед повтором.")}
     finally{setBusy("")}
@@ -17268,7 +17287,7 @@ function DevStudio({walletOnly=false, onBack, onCreate}) {
       <button disabled={!!busy} onClick={()=>refresh(x=>x+1)}>Обновить</button>
       <button disabled={!!busy} onClick={async()=>{(await import("./phantom")).забыть();setSession(null);setResult(null)}}>Отключить</button>
     </div>:<button className="dev-action" disabled={!!busy} onClick={connect}>Подключить Phantom <ArrowUpRight size={18}/></button>}
-    {walletOnly?<button className="dev-action" disabled={!!busy} onClick={onCreate}>Выпустить токен</button>:result?<><h3>Отправлено в Devnet</h3><p>{result.mint}</p><a target="_blank" rel="noopener noreferrer" href={"https://explorer.solana.com/tx/"+result.signature+"?cluster=devnet"}>Проверить подтверждение ↗</a></>:<>
+    {walletOnly?<button className="dev-action" disabled={!!busy} onClick={onCreate}>Выпустить токен</button>:result?<><h3>{result.state==="confirmed"?"Выпуск подтверждён в Devnet":result.state==="failed"?"Сеть отклонила транзакцию":result.state==="pending"?"Ждём подтверждения Devnet…":"Статус неизвестен. Проверь транзакцию перед повтором."}</h3><p>{result.mint}</p><a target="_blank" rel="noopener noreferrer" href={"https://explorer.solana.com/tx/"+result.signature+"?cluster=devnet"}>Проверить подтверждение ↗</a></>:<>
     <label>Название на латинице<input disabled={!!busy} placeholder="Orbit" maxLength={32} value={name} onChange={e=>setName(e.target.value)}/></label>
     <label>Тикер<input disabled={!!busy} placeholder="ORBT" value={symbol} maxLength={10} onChange={e=>setSymbol(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""))}/></label>
     <p>1 000 000 SPL-токенов поступят в Phantom. Дополнительный выпуск отключён. Без торговой кривой и листинга. Аренда счетов и комиссия сети оплачиваются тестовыми SOL.</p>

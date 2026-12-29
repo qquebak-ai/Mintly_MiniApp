@@ -56,7 +56,7 @@ const ХОСТ = process.env.HOST || "127.0.0.1";
 /* Кому разрешено обращаться. Браузер спросит об этом на каждом запросе с
    чужого домена, а домен у сайта и правда чужой: страницы отдаёт CDN, а
    API живёт здесь. */
-const СВОИ = (process.env.ALLOW_ORIGINS || "https://mintly.company,https://www.mintly.company")
+const СВОИ = (process.env.ALLOW_ORIGINS || process.env.RENDER_EXTERNAL_URL || "https://mintly.company,https://www.mintly.company")
   .split(",")
   .map((с) => с.trim())
   .filter(Boolean);
@@ -91,7 +91,7 @@ function адресКлиента(req) {
 const каталог = path.join(корень, "api");
 const маршруты = new Map();
 for (const имя of fs.readdirSync(каталог)) {
-  if (!имя.endsWith(".js") || имя.startsWith("_")) continue;
+  if (!имя.endsWith(".js") || имя.startsWith("_") || ["solana-migrate.js","ton-migrate.js"].includes(имя)) continue;
   маршруты.set(`/api/${имя.slice(0, -3)}`, path.join(каталог, имя));
 }
 
@@ -127,7 +127,7 @@ function дополнить(res) {
 /* Тело запроса. Обработчики ждут его уже разобранным — так делает
    Vercel, — и json приходит объектом, а не строкой. */
 function тело(req) {
-  return new Promise((готово) => {
+  return new Promise((готово, отказ) => {
     if (req.method === "GET" || req.method === "HEAD") { готово(undefined); return; }
     const куски = [];
     let размер = 0;
@@ -135,15 +135,15 @@ function тело(req) {
       размер += к.length;
       // Тело больше мегабайта к нам не приходит, а вот забить память
       // чужим потоком — вполне: обрываем.
-      if (размер > 1024 * 1024) { req.destroy(); return; }
+      if (размер > 1024 * 1024) { куски.length = 0; отказ(413); return; }
       куски.push(к);
     });
     req.on("end", () => {
       const сырое = Buffer.concat(куски).toString("utf8");
       if (!сырое) { готово(undefined); return; }
       const тип = String(req.headers["content-type"] || "");
-      if (тип.includes("application/json")) {
-        try { готово(JSON.parse(сырое)); } catch { готово(сырое); }
+      if (тип.toLowerCase().includes("application/json")) {
+        try { готово(JSON.parse(сырое)); } catch { отказ(400); }
         return;
       }
       if (тип.includes("application/x-www-form-urlencoded")) {
@@ -152,7 +152,8 @@ function тело(req) {
       }
       готово(сырое);
     });
-    req.on("error", () => готово(undefined));
+    req.on("error", () => отказ(400));
+    req.on("aborted", () => отказ(400));
   });
 }
 
@@ -292,7 +293,11 @@ function отдатьСайт(req, res, путь) {
 }
 
 const сервер = http.createServer(async (req, res) => {
-  const адрес = new URL(req.url, "http://x");
+  res.setHeader("X-Content-Type-Options","nosniff");
+  res.setHeader("Referrer-Policy","no-referrer");
+  let адрес;
+  try { адрес = new URL(req.url, "http://x"); }
+  catch { res.writeHead(400).end(); return; }
   дополнить(res);
 
   const ip = адресКлиента(req);
@@ -362,7 +367,14 @@ const сервер = http.createServer(async (req, res) => {
   }
 
   req.query = Object.fromEntries(адрес.searchParams);
-  req.body = await тело(req);
+  try { req.body = await тело(req); }
+  catch (code) {
+    if (!res.destroyed) {
+      res.setHeader("Connection", "close");
+      res.status(code === 413 ? 413 : 400).json({error:code === 413 ? "payload_too_large" : "bad_request"});
+    }
+    return;
+  }
 
   try {
     await ф(req, res);
