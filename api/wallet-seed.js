@@ -21,7 +21,7 @@
 
 import crypto from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { фразаПользователя, новаяФраза } from "./_seed.js";
+import { фразаПользователя } from "./_seed.js";
 import { свежийВход } from "./_second.js";
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -73,13 +73,13 @@ async function хозяин(req, db) {
  * ставится действием «пропустить»), конец — от пройденной проверки
  * (confirmed_at). Один лишь показ слов не значит ничего: человек мог
  * ошибиться в проверке и уйти, и тогда при следующем запуске его снова
- * встречает «Создать кошелёк» — уже со свежей фразой.
- * Колонок может ещё не быть — тогда считаем, что ни того, ни другого. */
-async function записана(db, id) {
+ * встречает «Создать кошелёк» — с той же фразой.
+ */
+async function записана(db, id, набор) {
   const { data, error } = await db
-    .from("app_seeds").select("user_id, confirmed_at, revealed_at")
+    .from("app_seeds").select("user_id, confirmed_at, revealed_at, key_id")
     .eq("user_id", id).maybeSingle();
-  if (error) return { есть: false, начато: false, готово: false };
+  if (error || (data?.key_id && !набор.набор.has(data.key_id))) throw new Error('state_unavailable');
   return {
     есть: !!data,
     начато: !!(data && data.revealed_at),
@@ -99,7 +99,7 @@ export default async function handler(req, res) {
   if (!user) return res.status(401).json({ error: "unauthorized" });
 
   try {
-    const состояние = await записана(db, user.id);
+    const состояние = await записана(db, user.id, набор);
 
     if (действие === "state") {
       res.setHeader("Cache-Control", "no-store");
@@ -117,46 +117,22 @@ export default async function handler(req, res) {
     }
 
     if (действие === "reveal") {
-      /* Показать фразу можно и после записи: бумажка теряется, а
-         восстанавливать кошелёк по ней когда-нибудь придётся. Дорога к
-         ней одна и длинная — через предупреждение с галочкой, — и это
-         единственное, что стоит между открытой сессией и деньгами.
-
-         Первый показ — это и есть «создать кошелёк»: выдаём свежую фразу,
-         а не ту, что завелась сама при первом обращении к кошельку. Ту
-         человек не видел и не выбирал, и привязывать к ней его деньги
-         неправильно. Кошельки, выведенные из прежней записи, убираем —
-         иначе слова на экране не открывали бы то, что за ними стоит.
-         Дальше (вход из строки «Секретная фраза») отдаём как есть:
-         там за фразой уже могут лежать деньги. */
-      /* Кошельки не удаляем никогда. Раньше первый показ заводил новую
-         фразу и стирал заведённые кошельки — вместе с ключами от денег,
-         если на адрес уже что-то пришло (а у старых аккаунтов и украденной
-         сессии так и было бы). Новая фраза — только пока кошельков нет
-         вовсе; иначе показываем ту, из которой они выведены. */
-      // Повторный показ — только из свежего входа: украденный токен
-      // обновления помнит время старого входа и сюда не пройдёт, а
-      // приложение в Telegram входит заново само (см. src/appWallet.js).
-      if (состояние.начато && !свежийВход(req)) return res.status(403).json({ error: "need_fresh_login" });
-      const { data: кошельки } = await db.from("app_wallets").select("chain").eq("user_id", user.id).limit(1);
-      const фраза = !состояние.начато && !(кошельки && кошельки.length)
-        ? await новаяФраза(db, user, набор)
-        : await фразаПользователя(db, user, набор);
+      // Один корень на аккаунт, в том числе при двух одновременных запросах.
+      if (состояние.есть && !свежийВход(req)) return res.status(403).json({ error: "need_fresh_login" });
+      const фраза = await фразаПользователя(db, user, набор);
       res.setHeader("Cache-Control", "no-store");
       return res.status(200).json({ words: String(фраза).trim().split(/\s+/) });
     }
 
+    if ((действие === "skip" || действие === "confirm") && !состояние.есть)
+      return res.status(409).json({error:"seed_missing"});
     if (действие === "skip") {
-      /* «Пропустить» — осознанный выбор: кошелёк идёт в работу, а запись
-         откладывается, и о ней напоминает красная точка в меню. Пока его
-         не сделали, показ слов заводит фразу заново — ошибиться в
-         проверке и уйти безопасно, деньгам ещё неоткуда взяться. */
       const { error } = await db
         .from("app_seeds").update({ revealed_at: new Date().toISOString() })
         .eq("user_id", user.id).is("revealed_at", null);
       if (error) {
         console.error("[wallet-seed] отметка «отложено» не легла:", error.message);
-        return res.status(500).json({ error: "skip_failed", detail: error.message.slice(0, 160) });
+        return res.status(500).json({ error: "skip_failed" });
       }
       return res.status(200).json({ ok: true });
     }
@@ -170,7 +146,7 @@ export default async function handler(req, res) {
         .eq("user_id", user.id);
       if (error) {
         console.error("[wallet-seed] отметка не легла:", error.message);
-        return res.status(500).json({ error: "confirm_failed", detail: error.message.slice(0, 160) });
+        return res.status(500).json({ error: "confirm_failed" });
       }
       return res.status(200).json({ ok: true });
     }
@@ -178,6 +154,6 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "bad_action" });
   } catch (e) {
     console.error("[wallet-seed]", e && e.message);
-    return res.status(500).json({ error: "seed_failed", detail: String((e && e.message) || "").slice(0, 160) });
+    return res.status(500).json({ error: "seed_failed" });
   }
 }

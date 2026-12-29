@@ -17219,7 +17219,7 @@ function Studio({profile, tokens, onGoTab, onGoCreate, onOpenToken, onOpenMyProf
   </section>;
 }
 
-function DevStudio({walletOnly=false, onBack, onCreate}) {
+function DevStudio({onBack}) {
   const [session,setSession]=useState(null), [sol,setSol]=useState(null);
   const [name,setName]=useState(""), [symbol,setSymbol]=useState("");
   const [busy,setBusy]=useState(""), [error,setError]=useState(""), [result,setResult]=useState(null);
@@ -17279,15 +17279,15 @@ function DevStudio({walletOnly=false, onBack, onCreate}) {
   }
   return <section className="studio devscreen">
     <button onClick={onBack}><ChevronLeft size={18}/> Главная</button>
-    <small>SOLANA / DEVNET</small><h2>{walletOnly?"Кошелёк":"Выпуск токена"}</h2>
-    <p>Только тестовые SOL. Средства из основного кошелька здесь не используются.</p>
+    <small>SOLANA / DEVNET</small><h2>Выпуск токена</h2>
+    <p>Внешняя подпись Phantom для тестового выпуска. Используются только SOL из Devnet.</p>
     {session?<div className="dev-address">
       <strong>{sol===null?"…":sol} SOL</strong>
       <p>{session.wallet}</p>
       <button disabled={!!busy} onClick={()=>refresh(x=>x+1)}>Обновить</button>
       <button disabled={!!busy} onClick={async()=>{(await import("./phantom")).забыть();setSession(null);setResult(null)}}>Отключить</button>
     </div>:<button className="dev-action" disabled={!!busy} onClick={connect}>Подключить Phantom <ArrowUpRight size={18}/></button>}
-    {walletOnly?<button className="dev-action" disabled={!!busy} onClick={onCreate}>Выпустить токен</button>:result?<><h3>{result.state==="confirmed"?"Выпуск подтверждён в Devnet":result.state==="failed"?"Сеть отклонила транзакцию":result.state==="pending"?"Ждём подтверждения Devnet…":"Статус неизвестен. Проверь транзакцию перед повтором."}</h3><p>{result.mint}</p><a target="_blank" rel="noopener noreferrer" href={"https://explorer.solana.com/tx/"+result.signature+"?cluster=devnet"}>Проверить подтверждение ↗</a></>:<>
+    {result?<><h3>{result.state==="confirmed"?"Выпуск подтверждён в Devnet":result.state==="failed"?"Сеть отклонила транзакцию":result.state==="pending"?"Ждём подтверждения Devnet…":"Статус неизвестен. Проверь транзакцию перед повтором."}</h3><p>{result.mint}</p><a target="_blank" rel="noopener noreferrer" href={"https://explorer.solana.com/tx/"+result.signature+"?cluster=devnet"}>Проверить подтверждение ↗</a></>:<>
     <label>Название на латинице<input disabled={!!busy} placeholder="Orbit" maxLength={32} value={name} onChange={e=>setName(e.target.value)}/></label>
     <label>Тикер<input disabled={!!busy} placeholder="ORBT" value={symbol} maxLength={10} onChange={e=>setSymbol(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""))}/></label>
     <p>1 000 000 SPL-токенов поступят в Phantom. Дополнительный выпуск отключён. Без торговой кривой и листинга. Аренда счетов и комиссия сети оплачиваются тестовыми SOL.</p>
@@ -36064,7 +36064,7 @@ function mapTokenRow(row) {
      У кого аккаунт есть, тот знакомства не видит вовсе — за этим следит
      условие показа, а не память телефона. */
 
-  const [devWallet,setDevWallet]=useState(DEV_MINT);
+  const [walletRetry,retryWallet]=useState(0);
   const [solЗапуск, setSolЗапуск] = useState(false);
   useEffect(() => {
     let жив = true;
@@ -36595,17 +36595,11 @@ function mapTokenRow(row) {
           когда: (о && о.confirmedAt) || null,
         });
       } catch {
-        /* Сервер не ответил — считаем, что кошелёк ещё не заведён.
-           Раньше в этом случае раздел открывался как готовый кошелёк, и
-           у только что созданного аккаунта он появлялся сам, без
-           «Создать кошелёк». Деньгам это ничем не грозит: остатки идут
-           с того же сервера, а для заведённого кошелька сервер при
-           повторном показе отдаёт прежнюю фразу, а не новую. */
-        if (жив) setФразаКошелька({ готово: false, начато: false });
+        if (жив) setФразаКошелька({ недоступен: true });
       }
     })();
     return () => { жив = false; };
-  }, [accountCreated, userId]);
+  }, [accountCreated, userId, walletRetry]);
 
   /* Без аккаунта приложение не показывается вовсе.
    *
@@ -37882,20 +37876,24 @@ function mapTokenRow(row) {
           <KeepAlive show={view === "markets"}>
             <СтраницаРынков вкладка открыт={view === "markets"} showToast={showToast} />
           </KeepAlive>
-          {DEV_MINT && !этоПК() && view==="wallet" && <>
-              <div style={{display:"flex",gap:10,padding:"12px 16px",background:T.bg}}>
-              {["Phantom · Devnet","Mintly"].map((item,i)=><button key={i} style={{padding:12,background:devWallet===(i===0)?"#d2ff43":"#282d26",color:devWallet===(i===0)?"#111":"white",borderRadius:8}} onClick={()=>setDevWallet(i===0)}>{item}</button>)}
-              </div>
-              {devWallet && <div className="px-4"><DevStudio walletOnly onBack={()=>goTab("home")} onCreate={openCreate}/></div>}
-            </>}
-            <KeepAlive show={view === "wallet" && (этоПК() || !devWallet)}>
+          {view==="wallet" && <div className="studio px-4" style={{paddingTop:16}}>
+            <small>MINTLY · ОДИН КОШЕЛЁК</small>
+            <p>Solana · TON · BNB Chain · Base · Ethereum</p>
+            {фразаКошелька?.недоступен && <section role="status" className="devscreen">
+              <h2>Кошелёк временно недоступен</h2>
+              <p>Не удалось загрузить кошелёк Mintly. Не пополняй адреса до восстановления доступа.</p>
+              <button className="dev-action" onClick={()=>{setФразаКошелька(null);retryWallet(x=>x+1)}}>Проверить снова</button>
+            </section>}
+            {!фразаКошелька && <p role="status">Загружаем кошелёк…</p>}
+          </div>}
+          {фразаКошелька && !фразаКошелька.недоступен && <KeepAlive show={view === "wallet"}>
             {/* Ключ по хозяину: со сменой аккаунта раздел пересоздаётся
                 начисто. Без него в нём оставались адреса и остатки
                 прежнего — человек заводил новый аккаунт и видел на нём
                 чужой кошелёк, хотя в базе у него ничего нет. */}
             <WalletView
               key={userId || "гость"}
-              активен={view === "wallet" && (этоПК() || !devWallet)}
+              активен={view === "wallet"}
               onOpenToken={openToken}
               ник={accountCreated && profile ? profile.nickname : ""}
               скинКарты="none"
@@ -37920,7 +37918,7 @@ function mapTokenRow(row) {
               запросФразы={запросФразы}
               onСтрелкаФразы={setНазадФразы}
             />
-          </KeepAlive>
+          </KeepAlive>}
           </div>
           <div className="px-4" style={этоПК() ? { ...колонкаПК(["achievements", "user", "token", "create"].includes(view)), ...(view === "token" ? { maxWidth: "none", paddingLeft: 20, paddingRight: 20 } : null) } : undefined}>
           {/* Магазина больше нет — раздел убран целиком. */}
@@ -37946,7 +37944,7 @@ function mapTokenRow(row) {
           {view === "token" && <div className={уходСтраницы ? "fx-view-out" : undefined} style={undefined}><TokenDetail t={token} изменение24={изменениеОткрытого} onBack={backFromToken} showToast={showToast} onBuy={handleBuy} onSell={handleSell} onQuick={быстраяСделка} unlocked={accountCreated} connected={connected} themeKey={appSettings.theme} currentUserId={userId} onNeedAuth={openCreateProfile} onOpenProfile={openUserProfile} tonPriceUsd={tonPriceUsd} walletAddress={walletAddress} onManage={свойТокен ? () => setManageToken_(свойТокен) : null} /></div>}
           {view === "create" && (
             <div className={уходСтраницы ? "fx-view-out" : undefined}>
-            {DEV_MINT && !этоПК() && !solЗапуск && accountCreated && !черновикЗапуска ? <DevStudio onBack={()=>goTab("home")} onCreate={openCreate}/> : <CreateView
+            {DEV_MINT && !этоПК() && !solЗапуск && accountCreated && !черновикЗапуска ? <DevStudio onBack={()=>goTab("home")}/> : <CreateView
               черновик={черновикЗапуска}
               onЧерновикПринят={() => setЧерновикЗапуска(null)}
               showToast={showToast}

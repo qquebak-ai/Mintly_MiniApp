@@ -81,7 +81,11 @@ function разобратьКлюч(строка) {
 function ключи() {
   const текущий = разобратьКлюч(process.env.APP_WALLET_KEY);
   if (!текущий) return null;
-  return { текущий, метка: crypto.createHash("sha256").update(текущий).digest("hex").slice(0, 8) };
+  const id = key => crypto.createHash("sha256").update(key).digest("hex").slice(0,8);
+  const набор = new Map([[id(текущий), текущий]]);
+  const прежний = разобратьКлюч(process.env.APP_WALLET_KEY_OLD);
+  if (прежний) набор.set(id(прежний), прежний);
+  return { текущий, метка:id(текущий), набор };
 }
 
 function зашифровать(данные, ключ, владелец) {
@@ -140,18 +144,18 @@ async function освежитьПривязку(db, строка) {
 /* Кошелёк человека в TON. Мнемоника рождается здесь, шифруется и больше
    нигде в открытом виде не появляется. */
 async function кошелёк(db, user, набор) {
-  const { data } = await db
+  const { data, error: walletError } = await db
     .from("app_wallets").select(ПОЛЯ)
     .eq("user_id", user.id).eq("chain", "ton").maybeSingle();
-  if (data) return data;
+  if (walletError) throw new Error("wallet_unavailable");
+  if (data) {
+    if (data.key_id && !набор.набор.has(data.key_id)) throw new Error("wallet_key_unavailable");
+    return data;
+  }
 
-  const { mnemonicNew, mnemonicToPrivateKey, WalletContractV4 } = await библиотеки();
+  const { WalletContractV4 } = await библиотеки();
 
-  /* Ключ — из общей фразы человека, по своему пути монеты TON: та же
-     запись из двадцати четырёх слов открывает и кошелёк Solana. Храним
-     готовую пару, а не слова: фраза лежит отдельно, одна на оба
-     кошелька. Если общий корень недоступен, заводим собственную
-     TON-мнемонику, как было раньше. */
+  // Создание возможно только из общей фразы. Сбой чтения не меняет адрес.
   let секрет = null;
   let пара = null;
   try {
@@ -161,12 +165,7 @@ async function кошелёк(db, user, набор) {
     const из = nacl.sign.keyPair.fromSeed(ключПути(фраза, ПУТЬ_TON));
     пара = { publicKey: Buffer.from(из.publicKey), secretKey: Buffer.from(из.secretKey) };
     секрет = Buffer.from(`hex:${пара.secretKey.toString("hex")}`);
-  } catch (e) {
-    console.warn("[wallet-ton] общая фраза недоступна:", e && e.message);
-    const слова = await mnemonicNew(24);
-    пара = await mnemonicToPrivateKey(слова);
-    секрет = Buffer.from(слова.join(" "));
-  }
+  } catch (e) { throw new Error("seed_unavailable", {cause:e}); }
   const контракт = WalletContractV4.create({ workchain: 0, publicKey: пара.publicKey });
 
   const строка = {
@@ -190,7 +189,7 @@ async function кошелёк(db, user, набор) {
 /* Ключи для подписи — только на время одной операции. */
 async function подписант(строка, набор, user) {
   const { mnemonicToPrivateKey, WalletContractV4, TonClient } = await библиотеки();
-  const тайна = расшифровать(строка.secret_enc, набор.текущий, user.id).toString("utf8");
+  const тайна = расшифровать(строка.secret_enc, набор.набор.get(строка.key_id) || набор.текущий, user.id).toString("utf8");
   /* Два вида записи. Кошельки, выведенные из общей фразы, хранят готовую
      пару: «hex:» и шестьдесят четыре байта ключа. Заведённые раньше —
      собственную мнемонику из двадцати четырёх слов. */

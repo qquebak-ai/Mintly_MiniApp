@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "postinstall": "node scripts/fix-rpc-uuid.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node api/_txguard.test.mjs && node auth-check.mjs && node check-dev.mjs && node wallet-check.mjs && node server/check.mjs"
+    "test": "node api/_txguard.test.mjs && node auth-check.mjs && node check-dev.mjs && node wallet-check.mjs && node server/check.mjs && node wallet-root.test.mjs"
   },
   "dependencies": {
     "@msgpack/msgpack": "^3.1.3",

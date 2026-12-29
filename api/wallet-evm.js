@@ -218,8 +218,12 @@ const ПОЛЯ = "user_id, chain, address, secret_enc, key_id, payout_address";
 /* Строка кошелька: одна на все три сети, chain = "evm". Ключ выводится
    из общей фразы один раз и дальше хранится зашифрованным — как у TON. */
 async function кошелёк(db, user, набор) {
-  const { data } = await db.from("app_wallets").select(ПОЛЯ).eq("user_id", user.id).eq("chain", "evm").maybeSingle();
-  if (data) return data;
+  const { data, error: walletError } = await db.from("app_wallets").select(ПОЛЯ).eq("user_id", user.id).eq("chain", "evm").maybeSingle();
+  if (walletError) throw new Error("wallet_unavailable");
+  if (data) {
+    if (data.key_id && !набор.набор.has(data.key_id)) throw new Error("wallet_key_unavailable");
+    return data;
+  }
   const { HDNodeWallet } = await ethersLib();
   const { фразаПользователя } = await import("./_seed.js");
   const фраза = await фразаПользователя(db, user, набор);

@@ -208,47 +208,22 @@ const ПОЛЯ = "user_id, address, secret_enc, key_id, payout_address, payout_p
    здесь и здесь же шифруется — в открытом виде он не покидает память
    обработчика. */
 async function кошелёк(db, user, набор) {
-  // Кошельков у человека теперь два — по одному на сеть, — поэтому
-  // всюду спрашиваем строку вместе с сетью: без этого запрос находил
-  // сразу обе и падал на «ожидалась одна строка».
-  const { data } = await db.from("app_wallets").select(ПОЛЯ).eq("user_id", user.id).eq("chain", "solana").maybeSingle();
+  const { data, error: walletError } = await db.from("app_wallets").select(ПОЛЯ).eq("user_id", user.id).eq("chain", "solana").maybeSingle();
+  if (walletError) throw new Error("wallet_unavailable");
   if (data) {
-    if (читается(data, набор, user.id)) return data;
-    // Ключ площадки сменили, а прежнего в APP_WALLET_KEY_OLD нет: строку
-    // уже не открыть никогда. Пустой кошелёк в этом случае честнее
-    // завести заново, чем показывать человеку адрес, которым он не
-    // сможет распорядиться. С деньгами на счету так делать нельзя —
-    // такой кошелёк оставляем как есть, пусть ошибка будет громкой.
-    const баланс = await rpc("getBalance", [data.address]).then((r) => Number(r && r.value)).catch(() => null);
-    if (баланс !== 0) return data;
-    // Ноль SOL — ещё не пустой кошелёк: на нём могут лежать токены.
-    const счета = await rpc("getTokenAccountsByOwner", [data.address, { programId: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" }, { encoding: "base64" }])
-      .then((r) => (r && Array.isArray(r.value) ? r.value.length : null)).catch(() => null);
-    if (счета !== 0) return data;
-    await db.from("app_wallets").delete().eq("user_id", user.id).eq("chain", "solana");
-    // Новый кошелёк заводится не тем же самым действием, а следующим:
-    // человек должен явно повторить, чтобы наверняка увидеть свежий
-    // адрес, а не проскочить мимо разбитого кошелька молча — тем более
-    // если это была попытка что-то с него отправить.
-    throw new Error("кошелёк повреждён и удалён — повтори, будет создан новый");
+    if (data.key_id && !набор.набор.has(data.key_id)) throw new Error("wallet_key_unavailable");
+    if (!читается(data, набор, user.id)) throw new Error("wallet_key_unavailable");
+    return data;
   }
 
-  /* Ключ выводим из общей фразы человека, а не из случайности: одна
-     запись из двадцати четырёх слов даёт и этот кошелёк, и TON-овский —
-     каждый по своему пути, как в Phantom. Путь Solana тот же, что у
-     Phantom, так что фраза открывает кошелёк и во внешнем приложении.
-     Не получилось (нет таблицы фраз, не читается ключ) — заводим пару
-     случайно, как раньше: остаться без кошелька хуже. */
+  // Создание возможно только из общей фразы. Сбой чтения не меняет адрес.
   const { Keypair } = await библиотеки();
   let пара = null;
   try {
     const { фразаПользователя, ключПути, ПУТЬ_SOLANA } = await import("./_seed.js");
     const фраза = await фразаПользователя(db, user, набор);
     пара = Keypair.fromSeed(ключПути(фраза, ПУТЬ_SOLANA));
-  } catch (e) {
-    console.warn("[wallet-solana] общая фраза недоступна:", e && e.message);
-    пара = Keypair.generate();
-  }
+  } catch (e) { throw new Error("seed_unavailable", {cause:e}); }
   const строка = {
     user_id: user.id,
     chain: "solana",

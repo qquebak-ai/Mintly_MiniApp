@@ -64,11 +64,20 @@ function расшифровать(строка, набор, владелец) {
  * только сервер своим service_role (см. supabase_app_seed.sql).
  */
 export async function фразаПользователя(db, user, набор) {
-  const { data } = await db
+  const { data, error: readError } = await db
     .from("app_seeds").select("user_id, seed_enc, key_id")
     .eq("user_id", user.id).maybeSingle();
+  if (readError || (data && !data.seed_enc)) throw new Error('seed_unavailable');
   if (data && data.seed_enc) return расшифровать(data, набор, user.id).toString("utf8");
 
+  // Без старого корня нельзя обещать, что новые слова восстановят старые адреса.
+  const legacy = await db.from("app_wallets").select("chain").eq("user_id", user.id).limit(1);
+  if (legacy.error) throw new Error("wallet_unavailable");
+  if (legacy.data?.length) {
+    const current = await db.from("app_seeds").select("user_id, seed_enc, key_id").eq("user_id", user.id).maybeSingle();
+    if (current.error || !current.data?.seed_enc) throw new Error("legacy_wallet");
+    return расшифровать(current.data, набор, user.id).toString("utf8");
+  }
   const фраза = bip39.generateMnemonic(256); // 24 слова
   const строка = {
     user_id: user.id,
@@ -86,27 +95,6 @@ export async function фразаПользователя(db, user, набор) {
     if (снова && снова.seed_enc) return расшифровать(снова, набор, user.id).toString("utf8");
     throw new Error(error.message);
   }
-  return фраза;
-}
-
-/* Свежая фраза взамен прежней.
- *
- * Фраза заводится сама при первом обращении к кошельку — то есть ещё до
- * того, как человек нажал «Создать кошелёк», и привязывать его кошелёк к
- * этой случайно возникшей записи неправильно: он её не видел и не
- * выбирал. Поэтому в тот момент, когда он заводит кошелёк осознанно, мы
- * пишем новую и отдаём ему именно её.
- *
- * Звать эту дверь можно только пока копия не сделана: после подтверждения
- * за фразой стоят деньги, и подменять её значит их потерять. */
-export async function новаяФраза(db, user, набор) {
-  const фраза = bip39.generateMnemonic(256); // 24 слова
-  const { error } = await db.from("app_seeds").upsert({
-    user_id: user.id,
-    seed_enc: зашифровать(Buffer.from(фраза, "utf8"), набор.текущий, user.id),
-    key_id: набор.метка,
-  }, { onConflict: "user_id" });
-  if (error) throw new Error(error.message);
   return фраза;
 }
 
