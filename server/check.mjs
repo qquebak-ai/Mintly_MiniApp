@@ -23,9 +23,12 @@ try{
 }finally{child.kill()}
 process.env.SOLANA_RPC="https://api.devnet.solana.com"
 const {default:handler}=await import("../api/solana.js")
+const invalid = await handler({method:"GET",query:{action:"devnet-status",signature:"1".repeat(88)}},
+  {setHeader(){},status(code){assert.equal(code,400);return this},json(x){return x}})
+assert.equal(invalid.error,"bad_request")
 for(const [receipt,state] of [[null,"pending"],[{confirmationStatus:"processed"},"pending"],[{confirmationStatus:"confirmed"},"confirmed"],[{confirmationStatus:"finalized",err:{} },"failed"]]){
  global.fetch=async()=>Response.json({result:{value:[receipt]}})
- const response=await handler({method:"GET",query:{action:"devnet-status",signature:"1".repeat(88)}},{setHeader(){},status(code){assert.equal(code,200);return this},json(x){return x}})
+ const response=await handler({method:"GET",query:{action:"devnet-status",signature:"1".repeat(64)}},{setHeader(){},status(code){assert.equal(code,200);return this},json(x){return x}})
  assert.equal(response.state,state)
 }
 console.log("HTTP and Devnet receipt checks passed")

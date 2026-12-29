@@ -1,3 +1,4 @@
+import bs58 from "bs58";
 /* Торговля мемкоинами Solana.
  *
  * Зачем через сервер. Маршрут сделки и её сборку делает Jupiter —
@@ -503,7 +504,7 @@ export default async function handler(req, res) {
       if (RPC !== "https://api.devnet.solana.com") return res.status(403).json({error:"devnet_only"});
       if (действие === "devnet-status") {
         const sig = req.query.signature;
-        if (req.method !== "GET" || typeof sig !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(sig))
+        if (req.method !== "GET" || typeof sig !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{64,88}$/.test(sig) || bs58.decode(sig).length !== 64)
           return res.status(400).json({error:"bad_request"});
         const result = await rpc("getSignatureStatuses", [[sig]]);
         const status = result.value[0];
